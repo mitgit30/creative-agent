@@ -165,9 +165,6 @@ export const falProvider: AgentProvider = {
             input.conversationId,
           ),
           activity: activityFrom(response),
-          businessSkillActive:
-            response.fal.activated_skills?.includes(businessSkill.name) ??
-            false,
         };
         if (response.fal.pending_submission) {
           yield {

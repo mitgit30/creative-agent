@@ -22,7 +22,7 @@ The key stays on the server. Use an **AGENT** preset key. In live mode, leave th
 
 In live mode, start with “Make an image for my bakery.” If fal needs more information, Forma shows its questions as selectable choices and short text fields. Each answer resumes the same request. Once the goal is clear, generation starts automatically.
 
-The **Activity** section shows user-facing steps from fal tool events and operations when the runtime provides them. The local-business guide is marked active only when fal reports that it loaded.
+The **Activity** section shows user-facing steps from fal tool events and operations when the runtime provides them.
 
 Typed poster requests go through the same live agent as photo requests. The agent asks for clarification when a missing detail affects the result. To place and edit exact wording yourself, choose **Use editable poster layout**, enter a business name or poster text, and select **Create poster**. Forma adds that text in the browser, where you can edit it and download a PNG without another generation.
 

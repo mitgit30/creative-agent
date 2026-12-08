@@ -30,6 +30,10 @@ a {
   display: flex;
   flex-direction: column;
 }
+.studio:has(.chatting) {
+  height: 100dvh;
+  min-height: 0;
+}
 .topbar {
   background: #fff;
   border-bottom: 1px solid var(--line);
@@ -210,9 +214,7 @@ textarea::placeholder {
   aspect-ratio: 1.83;
   overflow: hidden;
 }
-.preview img,
-.result img,
-.result video {
+.preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -247,19 +249,35 @@ footer {
   color: var(--muted);
 }
 .chatting {
-  padding: 28px 0 0;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 .chatting .composer {
-  position: sticky;
-  bottom: 12px;
-  margin-top: 20px;
+  flex-shrink: 0;
+  margin-top: 8px;
+}
+.studio:has(.chatting) > footer {
+  padding: 8px 16px 12px;
 }
 .thread {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   display: grid;
+  align-content: start;
   gap: 28px;
+  padding: 24px 5px 8px;
+}
+.thread-end {
+  height: 1px;
 }
 .thread article {
   min-width: 0;
+  /* Anchor to the end of the thread when a preview changes size after loading. */
+  overflow-anchor: none;
 }
 .user-message {
   width: fit-content;
@@ -315,7 +333,6 @@ footer {
   margin-inline: 4px;
   color: var(--blue);
 }
-.agent-activity p,
 .agent-activity ul {
   margin-top: 8px;
   color: var(--muted);
@@ -337,6 +354,68 @@ footer {
   overflow: hidden;
   background: white;
   border: 1px solid var(--line);
+}
+.result img,
+.result video,
+.poster-result canvas {
+  width: 100%;
+  height: auto;
+  max-height: min(420px, 42dvh);
+  object-fit: contain;
+  background: var(--paper);
+}
+.image-preview-trigger {
+  position: relative;
+  display: block;
+  width: 100%;
+  cursor: zoom-in;
+}
+.image-preview-trigger:focus-visible {
+  outline-offset: -3px;
+}
+.image-preview-icon {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #242639d9;
+  color: white;
+}
+.image-preview-dialog {
+  width: min(calc(100% - 24px), 1080px);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: auto;
+  background: white;
+  color: var(--ink);
+}
+.image-preview-dialog::backdrop {
+  background: #181b2ace;
+}
+.image-preview-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.image-preview-toolbar h2 {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+.image-preview-close {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+}
+.result .image-preview-dialog img {
+  max-height: calc(100dvh - 90px);
 }
 .result-foot {
   padding: 10px 14px;
@@ -424,10 +503,6 @@ footer {
   min-height: 42px;
   padding: 7px 12px;
   font-size: 14px;
-}
-.poster-result canvas {
-  width: 100%;
-  height: auto;
 }
 .poster-result .result-foot {
   flex-wrap: wrap;

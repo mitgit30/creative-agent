@@ -203,7 +203,7 @@ export default function ChatStudio({
                   />
                 </article>
               )}
-              <div ref={end} />
+              <div ref={end} className="thread-end" />
             </section>
           </>
         )}

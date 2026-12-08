@@ -41,7 +41,6 @@ export type Snapshot = {
   status: "queued" | "running" | "waiting" | "completed" | "failed";
   clarification?: Clarification;
   activity?: ActivityStep[];
-  businessSkillActive?: boolean;
   media: { type: MediaType; url: string; downloadUrl?: string }[];
   error: ErrorCode | null;
   continuation?: string;

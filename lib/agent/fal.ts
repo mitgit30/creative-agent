@@ -1,4 +1,3 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   AgentRequestError,
   createFalClient,
@@ -6,7 +5,11 @@ import {
   type AgentClient,
   type AgentResponseView,
 } from "@fal-ai/client";
-import { defaultImageModel, falKey } from "./env";
+import { businessSkillEnabled, defaultImageModel, falKey } from "./env";
+import { businessSkill } from "./business-skill.mjs";
+import { activityFrom } from "./activity";
+import { falDownloadUrl } from "./download";
+import { open, seal } from "./tokens";
 import { posterFormats } from "../poster";
 import {
   initialSnapshot,
@@ -15,28 +18,6 @@ import {
   type ErrorCode,
   type Snapshot,
 } from "./types";
-
-function sign(value: string, chatId: string) {
-  return createHmac("sha256", falKey())
-    .update(JSON.stringify([chatId, value]))
-    .digest("base64url");
-}
-
-function seal(value: string, chatId: string) {
-  return Buffer.from(value).toString("base64url") + "." + sign(value, chatId);
-}
-
-function open(token: string, chatId: string) {
-  const [encoded, signature] = token.split(".");
-  if (!encoded || !signature) return null;
-  const value = Buffer.from(encoded, "base64url").toString("utf8");
-  const received = Buffer.from(signature);
-  const expected = Buffer.from(sign(value, chatId));
-  return received.length === expected.length &&
-    timingSafeEqual(received, expected)
-    ? value
-    : null;
-}
 
 function mediaFrom(response: AgentResponseView): Snapshot["media"] {
   const artifacts = response.final_artifacts.length
@@ -49,7 +30,9 @@ function mediaFrom(response: AgentResponseView): Snapshot["media"] {
         file.mime_type.startsWith(type + "/") &&
         file.url.startsWith("https://"),
     );
-    return file ? [{ type, url: file.url }] : [];
+    return file
+      ? [{ type, url: file.url, downloadUrl: falDownloadUrl(file.url) }]
+      : [];
   });
 }
 
@@ -146,14 +129,15 @@ export const falProvider: AgentProvider = {
         instruction,
         "Work from the user's words, choose sensible creative defaults, and use earlier creations when the user refers to them.",
         "Before generating, identify the user's goal. A request like 'Make an image for my bakery' describes a business but leaves the use and subject open. Ask what the image is for before choosing a scene.",
-        "When an answer would materially change the result, use a structured clarification with one to three short questions and a few plain-language choices tailored to the request. Do not repeat details the user supplied. For a vague business image, ask about the use first, such as a promo, product photo, or storefront banner. Ask for exact names or offers only when the artwork will display them.",
-        "Wait for the answer before generating media. For a concrete request, use sensible defaults and generate one result once confirmed.",
+        "When an answer would materially change the result, use a structured clarification with up to three short questions and a few choices tailored to the request. Reuse business names and exact wording already supplied.",
+        "A poster can be a simple brand introduction, a sign, or an announcement. Treat a named shop asking for a beautiful poster as a brand poster unless the user indicates a promotion. Ask about discounts, prices, or offers only if the user requests a promotion and the detail is needed. For a shop-name poster, use the supplied name and ask about where it will be shown only if that changes the layout.",
+        "Wait for any clarification answers before generating. Once the goal is clear, use sensible defaults and generate one result.",
         "After the media has been returned, write a new final message with one natural sentence about what you made. Use the user's language and mention a distinctive detail supported by the result. For an edit, describe what changed.",
         "Keep model names and technical settings out of the reply unless the user asks about them. Offer another generation only when requested.",
       ].join(" ");
       const poster = input.poster;
       const request = poster
-        ? `Create one photo for the artwork panel of a ${posterFormats[poster.format].ratio} poster. Focus on the scene or subject that fits the request. The app adds the headline and business name separately, so leave all lettering, logos, and graphic layouts out of the photo.\nPoster idea: ${input.prompt}\nOffer or headline for visual context: ${poster.headline}`
+        ? `Create one photo for the artwork panel of a ${posterFormats[poster.format].ratio} poster. Focus on the subject that fits the request. Forma adds any poster text separately, so keep the photo free of lettering, logos, and graphic layouts.\nPoster idea: ${input.prompt}\nPoster text for visual context: ${[poster.business, poster.headline].filter(Boolean).join(" / ")}`
         : input.prompt;
       const snapshots = input.submission
         ? resume(agent, input.submission, inputScope(input), options)
@@ -162,9 +146,10 @@ export const falProvider: AgentProvider = {
               ...(conversation ? { conversation } : {}),
               fal: {
                 ...(!poster && { on_ambiguity: "ask" }),
+                ...(businessSkillEnabled() && { skills: [businessSkill.name] }),
                 generation_settings_overrides: {
                   preferredModels: { "text-to-image": defaultImageModel() },
-                  reviewBeforeGenerating: !poster,
+                  reviewBeforeGenerating: false,
                 },
               },
               input: `${replyInstructions}\n\nUser request:\n${request}`,
@@ -173,14 +158,20 @@ export const falProvider: AgentProvider = {
           );
 
       for await (const response of snapshots) {
-        const continuation = seal(
-          response.fal.conversation_id,
-          input.conversationId,
-        );
+        const snapshot = {
+          ...base,
+          continuation: seal(
+            response.fal.conversation_id,
+            input.conversationId,
+          ),
+          activity: activityFrom(response),
+          businessSkillActive:
+            response.fal.activated_skills?.includes(businessSkill.name) ??
+            false,
+        };
         if (response.fal.pending_submission) {
           yield {
-            ...base,
-            continuation,
+            ...snapshot,
             status: "failed",
             error: "network",
           };
@@ -193,8 +184,7 @@ export const falProvider: AgentProvider = {
             inputScope(input),
           );
           yield {
-            ...base,
-            continuation,
+            ...snapshot,
             status: "waiting",
             clarification:
               pending.kind === "clarification"
@@ -218,8 +208,7 @@ export const falProvider: AgentProvider = {
           input.submission.answer.decision === "reject"
         ) {
           yield {
-            ...base,
-            continuation,
+            ...snapshot,
             status: "completed",
             text: "Generation cancelled.",
           };
@@ -231,8 +220,7 @@ export const falProvider: AgentProvider = {
           response.status === "cancelled"
         ) {
           yield {
-            ...base,
-            continuation,
+            ...snapshot,
             status: "failed",
             error: "generation",
           };
@@ -243,8 +231,7 @@ export const falProvider: AgentProvider = {
           response.status === "in_progress" ? "running" : response.status;
         const media = mediaFrom(response);
         yield {
-          ...base,
-          continuation,
+          ...snapshot,
           status,
           text:
             status === "completed"

@@ -30,13 +30,19 @@ export type AgentInput = {
   poster?: PosterBrief;
   submission?: { token: string; answer: AgentAnswer };
 };
+export type ActivityStep = {
+  label: string;
+  status: "queued" | "running" | "completed" | "failed" | "cancelled";
+};
 export type Snapshot = {
   conversationId: string;
   responseId: string;
   text: string;
   status: "queued" | "running" | "waiting" | "completed" | "failed";
   clarification?: Clarification;
-  media: { type: MediaType; url: string }[];
+  activity?: ActivityStep[];
+  businessSkillActive?: boolean;
+  media: { type: MediaType; url: string; downloadUrl?: string }[];
   error: ErrorCode | null;
   continuation?: string;
 };

@@ -26,7 +26,7 @@ import {
 } from "@/lib/agent/types";
 import { AgentReply } from "./agent-reply";
 import { PosterBrief } from "./poster-brief";
-import { wantsPoster, type PosterBrief as Brief } from "@/lib/poster";
+import type { PosterBrief as Brief } from "@/lib/poster";
 import { streamReply } from "@/lib/agent/client";
 
 type Turn = { input: AgentInput; reply: Snapshot };
@@ -61,14 +61,6 @@ export default function ChatStudio({
   function submitPrompt() {
     const request = prompt.trim();
     if (!request || submitting.current || waitingForAnswer) return;
-    const posterRequest = live
-      ? /\b(poster|flyer|leaflet)\b/i.test(request)
-      : wantsPoster(request);
-    if (mode !== "video" && posterRequest) {
-      setPosterPrompt(request);
-      setPrompt("");
-      return;
-    }
     void generate();
   }
 
@@ -202,7 +194,6 @@ export default function ChatStudio({
                     {APP_NAME}
                   </div>
                   <PosterBrief
-                    prompt={posterPrompt}
                     onCreate={(brief) => void generate(undefined, brief)}
                     onBack={() => {
                       setPrompt(posterPrompt);
@@ -296,12 +287,12 @@ export default function ChatStudio({
                 onClick={() => {
                   if (submitting.current) return;
                   setPosterPrompt(
-                    prompt.trim() || "Make a promotional poster for my shop.",
+                    prompt.trim() || "Create artwork for my shop poster.",
                   );
                   setPrompt("");
                 }}
               >
-                <PanelsTopLeft size={15} /> Make a shop poster
+                <PanelsTopLeft size={15} /> Use editable poster layout
               </Button>
             </div>
             <div className="gallery">

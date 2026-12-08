@@ -1,7 +1,14 @@
 import Image from "next/image";
-import { CircleAlert, Download, LoaderCircle, RotateCcw } from "lucide-react";
+import {
+  Activity,
+  Check,
+  CircleAlert,
+  LoaderCircle,
+  RotateCcw,
+} from "lucide-react";
 import { Button } from "./ui/button";
 import { PosterResult } from "./poster-result";
+import { MediaDownload } from "./media-download";
 import { ClarificationCard } from "./clarification-card";
 import { errorMessages } from "@/lib/agent/errors";
 import type { AgentAnswer, AgentInput, Snapshot } from "@/lib/agent/types";
@@ -14,11 +21,45 @@ type Props = {
   onAnswer: (answer: AgentAnswer) => void;
 };
 
+const activityStatus = {
+  queued: "Queued",
+  running: "In progress",
+  completed: "Done",
+  failed: "Interrupted",
+  cancelled: "Cancelled",
+};
+
+function ActivityDetails({ reply }: { reply: Snapshot }) {
+  if (!reply.activity?.length && !reply.businessSkillActive) return null;
+  return (
+    <details className="agent-activity" open={reply.status === "running"}>
+      <summary>
+        <Activity size={15} /> Activity
+      </summary>
+      {reply.businessSkillActive && <p>Local business visual guide active</p>}
+      {Boolean(reply.activity?.length) && (
+        <ul aria-label="Generation steps">
+          {reply.activity?.map((step) => (
+            <li key={step.label}>
+              {step.status === "completed" && (
+                <Check size={14} aria-hidden="true" />
+              )}
+              <span>{step.label}</span>
+              <small>{activityStatus[step.status]}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}
+
 export function AgentReply({ input, reply, busy, onRetry, onAnswer }: Props) {
   const posterImage =
     input.poster && reply.media.find((media) => media.type === "image");
   return (
     <div aria-live="polite">
+      <ActivityDetails reply={reply} />
       {reply.status === "waiting" && reply.clarification ? (
         <ClarificationCard
           key={reply.clarification.token}
@@ -59,6 +100,7 @@ export function AgentReply({ input, reply, busy, onRetry, onAnswer }: Props) {
               <PosterResult
                 key={posterImage.url}
                 url={posterImage.url}
+                downloadUrl={posterImage.downloadUrl}
                 brief={input.poster}
               />
             </>
@@ -88,21 +130,7 @@ export function AgentReply({ input, reply, busy, onRetry, onAnswer }: Props) {
                     <span>
                       {media.type === "image" ? "Image" : "Video"} result
                     </span>
-                    <Button asChild variant="outline" className="small-button">
-                      <a
-                        href={media.url}
-                        download
-                        target={
-                          media.url.startsWith("https://")
-                            ? "_blank"
-                            : undefined
-                        }
-                        rel="noreferrer"
-                      >
-                        <Download size={15} />
-                        Download
-                      </a>
-                    </Button>
+                    <MediaDownload media={media} />
                   </div>
                 </div>
               ))}

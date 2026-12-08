@@ -25,8 +25,17 @@ export function falKey() {
   return key;
 }
 
+export function businessSkillEnabled() {
+  const flag = process.env.FAL_BUSINESS_SKILL_ENABLED ?? "false";
+  if (flag !== "true" && flag !== "false") {
+    throw new Error("Invalid FAL_BUSINESS_SKILL_ENABLED. Use true or false.");
+  }
+  return flag === "true";
+}
+
 export function providerName(): "mock" | "fal" {
   defaultImageModel();
+  businessSkillEnabled();
   const name = process.env.AGENT_PROVIDER ?? "mock";
   if (name === "fal") {
     falKey();

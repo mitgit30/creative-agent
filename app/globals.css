@@ -296,6 +296,40 @@ footer {
 .feedback button {
   margin-top: 10px;
 }
+.agent-activity {
+  width: min(100%, 480px);
+  margin-bottom: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+  font-size: 13px;
+}
+.agent-activity summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+.agent-activity summary svg {
+  display: inline;
+  vertical-align: -3px;
+  margin-inline: 4px;
+  color: var(--blue);
+}
+.agent-activity p,
+.agent-activity ul {
+  margin-top: 8px;
+  color: var(--muted);
+}
+.agent-activity li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-block: 4px;
+}
+.agent-activity li small {
+  margin-left: auto;
+  text-align: right;
+}
 .result {
   margin-top: 12px;
   width: min(100%, 480px);
@@ -419,8 +453,8 @@ footer {
 .poster-loading {
   padding: 14px;
 }
-.poster-loading a {
-  text-decoration: underline;
+.poster-loading .small-button {
+  margin-top: 8px;
 }
 .spinner {
   animation: spin 1s linear infinite;

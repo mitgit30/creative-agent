@@ -2,7 +2,6 @@ import { Check, Image as ImageIcon, Printer, Smartphone } from "lucide-react";
 import { useState } from "react";
 import { Button } from "./ui/button";
 import {
-  posterDefaults,
   posterFormats,
   posterLimits,
   type PosterBrief as Brief,
@@ -12,22 +11,25 @@ import {
 const formatIcons = { post: ImageIcon, story: Smartphone, print: Printer };
 
 export function PosterBrief({
-  prompt,
   onCreate,
   onBack,
 }: {
-  prompt: string;
   onCreate: (brief: Brief) => void;
   onBack: () => void;
 }) {
-  const [brief, setBrief] = useState(() => posterDefaults(prompt));
+  const [brief, setBrief] = useState<Brief>({
+    format: "post",
+    business: "",
+    headline: "",
+  });
+  const hasText = Boolean(brief.business.trim() || brief.headline.trim());
 
   return (
     <form
       className="poster-brief"
       onSubmit={(event) => {
         event.preventDefault();
-        if (brief.headline.trim())
+        if (hasText)
           onCreate({
             ...brief,
             business: brief.business.trim(),
@@ -56,12 +58,11 @@ export function PosterBrief({
         })}
       </fieldset>
       <label>
-        Headline or offer
+        Poster text <small>optional if you enter a business name</small>
         <input
           autoComplete="off"
-          required
           maxLength={posterLimits.headline}
-          placeholder="20% off all cakes this weekend"
+          placeholder="Custom cakes baked to order"
           value={brief.headline}
           onChange={(event) =>
             setBrief({ ...brief, headline: event.target.value })
@@ -84,7 +85,7 @@ export function PosterBrief({
         <Button type="button" variant="ghost" onClick={onBack}>
           Edit request
         </Button>
-        <Button type="submit" disabled={!brief.headline.trim()}>
+        <Button type="submit" disabled={!hasText}>
           Create poster
         </Button>
       </div>

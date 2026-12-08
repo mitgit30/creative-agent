@@ -1,5 +1,7 @@
 import type { ErrorCode } from "./types";
 
+export const downloadError = "Forma couldn’t download this file. Try again.";
+
 export const posterExportError =
   "Forma couldn’t prepare the poster for download.";
 

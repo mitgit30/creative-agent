@@ -14,13 +14,17 @@ FAL_DEFAULT_IMAGE_MODEL=fal-ai/flux/schnell
 
 `FAL_DEFAULT_IMAGE_MODEL` defaults to FLUX Schnell and accepts the five text-to-image endpoints from the assignment. The fal adapter passes it as the preferred image model on each Agent request.
 
+To use Forma’s local-business visual guide, run `npm run setup:fal-skill` once with your AGENT key, then set `FAL_BUSINESS_SKILL_ENABLED=true` in `.env.local` and restart Next.js. The setup command installs the checked-in skill in your fal account. It does not generate an image or overwrite an existing skill. Chat requests activate it by name.
+
 The key stays on the server. Use an **AGENT** preset key. In live mode, leave the format set to **Auto** to let fal choose from your request, or select **Image** or **Video** to specify it. Follow-up prompts use the same fal conversation when it is available. Keep the live demo local or behind access controls since generations can incur charges. A refresh clears this browser's chat.
 
 ## Try the conversation
 
-In live mode, start with “Make an image for my bakery.” If fal needs more information, Forma shows its questions as selectable choices and short text fields. Each answer resumes the same request. Forma also shows a confirmation when fal asks to approve generation.
+In live mode, start with “Make an image for my bakery.” If fal needs more information, Forma shows its questions as selectable choices and short text fields. Each answer resumes the same request. Once the goal is clear, generation starts automatically.
 
-Try “Make a poster for my bakery’s weekend sale.” Choose a format, enter the headline and optional business name, then select **Create poster**. The brief stays local until you confirm. Forma generates the photo and adds the poster text in the browser, where you can edit it and download a PNG without another generation. A photo-only request can go straight to generation.
+The **Activity** section shows user-facing steps from fal tool events and operations when the runtime provides them. The local-business guide is marked active only when fal reports that it loaded.
+
+Typed poster requests go through the same live agent as photo requests. The agent asks for clarification when a missing detail affects the result. To place and edit exact wording yourself, choose **Use editable poster layout**, enter a business name or poster text, and select **Create poster**. Forma adds that text in the browser, where you can edit it and download a PNG without another generation.
 
 Select a starting point to fill the composer, edit the prompt, and press Enter. Shift+Enter inserts a line break. The Image and Video controls choose the output format. The mock returns a local sample after three progress updates. Both media types can be downloaded.
 

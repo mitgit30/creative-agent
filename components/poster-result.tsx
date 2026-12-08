@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "./ui/button";
 import { posterFormats, posterLimits, type PosterBrief } from "@/lib/poster";
 import { posterExportError } from "@/lib/agent/errors";
+import { MediaDownload } from "./media-download";
 
 function wrapHeadline(
   context: CanvasRenderingContext2D,
@@ -24,9 +25,11 @@ function wrapHeadline(
 
 export function PosterResult({
   url,
+  downloadUrl,
   brief,
 }: {
   url: string;
+  downloadUrl?: string;
   brief: PosterBrief;
 }) {
   const [business, setBusiness] = useState(brief.business);
@@ -35,6 +38,8 @@ export function PosterResult({
   const [failed, setFailed] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
   const { width, height } = posterFormats[brief.format];
+  const title = headline.trim() || business.trim();
+  const byline = headline.trim() ? business.trim() : "";
 
   useEffect(() => {
     const artwork = new window.Image();
@@ -80,10 +85,10 @@ export function PosterResult({
 
     let y = artHeight + inset * 0.58;
     context.textBaseline = "top";
-    if (business.trim()) {
+    if (byline) {
       context.fillStyle = "#6e473d";
       context.font = `600 ${Math.round(width * 0.036)}px Arial`;
-      context.fillText(business.trim(), inset, y, textWidth);
+      context.fillText(byline, inset, y, textWidth);
       y += width * 0.065;
     }
     context.fillStyle = "#24201b";
@@ -91,14 +96,14 @@ export function PosterResult({
     let lines: string[];
     do {
       context.font = `${fontSize}px Georgia`;
-      lines = wrapHeadline(context, headline.trim(), textWidth);
+      lines = wrapHeadline(context, title, textWidth);
       if (lines.length * fontSize * 1.15 <= height - y - inset * 0.55) break;
       fontSize -= 2;
     } while (fontSize > 20);
     lines.forEach((line, index) =>
       context.fillText(line, inset, y + index * fontSize * 1.15, textWidth),
     );
-  }, [image, width, height, business, headline]);
+  }, [image, width, height, byline, title]);
 
   function download() {
     try {
@@ -127,7 +132,7 @@ export function PosterResult({
         height={height}
         hidden={!image}
         role="img"
-        aria-label={`Poster: ${headline}${business ? " by " + business : ""}`}
+        aria-label={`Poster: ${title}${byline ? " by " + byline : ""}`}
       />
       {!image && !failed && (
         <p className="poster-loading" role="status">
@@ -135,12 +140,12 @@ export function PosterResult({
         </p>
       )}
       {failed && (
-        <p className="poster-loading" role="status">
-          {posterExportError}{" "}
-          <a href={url} target="_blank" rel="noreferrer">
-            Open original image
-          </a>
-        </p>
+        <div className="poster-loading">
+          <p role="status">
+            {posterExportError} You can still save the original image.
+          </p>
+          <MediaDownload media={{ type: "image", url, downloadUrl }} />
+        </div>
       )}
       {image && (
         <>
@@ -149,7 +154,7 @@ export function PosterResult({
             <Button
               variant="outline"
               className="small-button"
-              disabled={!headline.trim()}
+              disabled={!title}
               onClick={download}
             >
               <Download size={15} /> Download PNG
@@ -160,7 +165,7 @@ export function PosterResult({
               <PencilLine size={15} /> Edit poster text
             </summary>
             <label>
-              Headline or offer
+              Poster text
               <input
                 maxLength={posterLimits.headline}
                 value={headline}

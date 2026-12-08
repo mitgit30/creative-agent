@@ -30,7 +30,11 @@ export async function streamReply(
           buffer = buffer.slice(boundary + 2);
           const snapshot: Snapshot = JSON.parse(event.slice("data: ".length));
           update(snapshot);
-          if (snapshot.status === "completed" || snapshot.status === "failed")
+          if (
+            snapshot.status === "completed" ||
+            snapshot.status === "failed" ||
+            snapshot.status === "waiting"
+          )
             return null;
           boundary = buffer.indexOf("\n\n");
         }

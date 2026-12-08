@@ -2,6 +2,41 @@ import { getProvider } from "@/lib/agent/provider";
 import { initialSnapshot, type AgentInput } from "@/lib/agent/types";
 import { isPosterBrief } from "@/lib/poster";
 
+function isAnswerSubmission(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const { token, answer } = value as Record<string, unknown>;
+  if (
+    typeof token !== "string" ||
+    token.length > 1000 ||
+    !answer ||
+    typeof answer !== "object"
+  )
+    return false;
+  const { kind, decision, answers } = answer as Record<string, unknown>;
+  if (kind === "approval")
+    return decision === "approve" || decision === "reject";
+  return (
+    kind === "answers" &&
+    Array.isArray(answers) &&
+    answers.length > 0 &&
+    answers.length <= 10 &&
+    answers.every(
+      (item) =>
+        item &&
+        typeof item.question_id === "string" &&
+        item.question_id.length <= 200 &&
+        Array.isArray(item.selected_option_ids) &&
+        item.selected_option_ids.length <= 12 &&
+        item.selected_option_ids.every(
+          (id: unknown) => typeof id === "string" && id.length <= 200,
+        ) &&
+        (item.text === undefined ||
+          (typeof item.text === "string" && item.text.length <= 300)) &&
+        (item.selected_option_ids.length > 0 || item.text?.trim()),
+    )
+  );
+}
+
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (
@@ -14,6 +49,7 @@ export async function POST(request: Request) {
     !body.conversationId ||
     typeof body.responseId !== "string" ||
     !body.responseId ||
+    (body.submission !== undefined && !isAnswerSubmission(body.submission)) ||
     (body.poster !== undefined &&
       (body.mode !== "image" || !isPosterBrief(body.poster))) ||
     (body.attemptId !== undefined &&

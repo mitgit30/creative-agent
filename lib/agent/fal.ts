@@ -2,12 +2,15 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import {
   AgentRequestError,
   createFalClient,
+  isAgentStopped,
+  type AgentClient,
   type AgentResponseView,
 } from "@fal-ai/client";
 import { defaultImageModel, falKey } from "./env";
 import { posterFormats } from "../poster";
 import {
   initialSnapshot,
+  type AgentInput,
   type AgentProvider,
   type ErrorCode,
   type Snapshot,
@@ -50,6 +53,71 @@ function mediaFrom(response: AgentResponseView): Snapshot["media"] {
   });
 }
 
+function completionText(response: AgentResponseView, media: Snapshot["media"]) {
+  // A "completed" assistant message can be part of an earlier planning turn.
+  // Only use captions that the response lists after the delivered media.
+  const lastArtifact = response.output.findLastIndex(
+    (item) =>
+      item.type === "fal.artifact" &&
+      item.files?.some((file) => media.some(({ url }) => url === file.url)),
+  );
+  const message = response.output
+    .slice(lastArtifact + 1)
+    .findLast((item) => item.type === "message" && item.status === "completed");
+  const text =
+    message?.type === "message"
+      ? message.content
+          .filter((part) => part.type === "output_text")
+          .map((part) => part.text)
+          .join("")
+          .trim()
+      : "";
+
+  if (!media.length) return text;
+  const describesPendingWork =
+    /\b(?:waiting for (?:your|you to)|(?:awaiting|pending|needs?) (?:your )?approval|before (?:i|we) (?:create|generate|start)|(?:once|after) you (?:approve|confirm)|i(?:['’]m| am) (?:making|creating|generating)|i(?:['’]ll| will) (?:make|create|generate))\b/i.test(
+      text,
+    );
+  if (text && !describesPendingWork) return text;
+  if (media.length > 1) return "Your results are ready.";
+  return media[0].type === "image"
+    ? "Your image is ready."
+    : "Your video is ready.";
+}
+
+// Bind answers to the app's original turn, separately from conversation tokens.
+function inputScope(input: AgentInput) {
+  return JSON.stringify(["input", input.conversationId, input.responseId]);
+}
+
+async function* resume(
+  agent: AgentClient,
+  submission: NonNullable<AgentInput["submission"]>,
+  scope: string,
+  options: {
+    signal: AbortSignal;
+    idempotencyKey: string;
+  },
+) {
+  const ids = open(submission.token, scope);
+  if (!ids) {
+    throw new Error("Invalid Agent input token");
+  }
+  const [responseId, requestId] = JSON.parse(ids) as [string, string];
+  const snapshot = await agent.responses.answer(
+    responseId,
+    {
+      input_request_id: requestId,
+      answer: submission.answer,
+    },
+    options,
+  );
+  yield snapshot;
+  if (!isAgentStopped(snapshot)) {
+    yield* agent.responses.stream(responseId, { signal: options.signal });
+  }
+}
+
 export const falProvider: AgentProvider = {
   async *stream(input, signal) {
     const base = initialSnapshot(input);
@@ -77,41 +145,83 @@ export const falProvider: AgentProvider = {
       const replyInstructions = [
         instruction,
         "Work from the user's words, choose sensible creative defaults, and use earlier creations when the user refers to them.",
-        "Ask one short question only if a missing detail would materially change the result.",
-        "Once the result is ready, write one natural sentence about what you made. Use the user's language and mention a distinctive detail supported by the result. For an edit, describe what changed.",
+        "Before generating, identify the user's goal. A request like 'Make an image for my bakery' describes a business but leaves the use and subject open. Ask what the image is for before choosing a scene.",
+        "When an answer would materially change the result, use a structured clarification with one to three short questions and a few plain-language choices tailored to the request. Do not repeat details the user supplied. For a vague business image, ask about the use first, such as a promo, product photo, or storefront banner. Ask for exact names or offers only when the artwork will display them.",
+        "Wait for the answer before generating media. For a concrete request, use sensible defaults and generate one result once confirmed.",
+        "After the media has been returned, write a new final message with one natural sentence about what you made. Use the user's language and mention a distinctive detail supported by the result. For an edit, describe what changed.",
         "Keep model names and technical settings out of the reply unless the user asks about them. Offer another generation only when requested.",
       ].join(" ");
       const poster = input.poster;
       const request = poster
         ? `Create one photo for the artwork panel of a ${posterFormats[poster.format].ratio} poster. Focus on the scene or subject that fits the request. The app adds the headline and business name separately, so leave all lettering, logos, and graphic layouts out of the photo.\nPoster idea: ${input.prompt}\nOffer or headline for visual context: ${poster.headline}`
         : input.prompt;
-      const snapshots = agent.stream(
-        {
-          ...(conversation ? { conversation } : {}),
-          fal: {
-            generation_settings_overrides: {
-              preferredModels: { "text-to-image": defaultImageModel() },
+      const snapshots = input.submission
+        ? resume(agent, input.submission, inputScope(input), options)
+        : agent.stream(
+            {
+              ...(conversation ? { conversation } : {}),
+              fal: {
+                ...(!poster && { on_ambiguity: "ask" }),
+                generation_settings_overrides: {
+                  preferredModels: { "text-to-image": defaultImageModel() },
+                  reviewBeforeGenerating: !poster,
+                },
+              },
+              input: `${replyInstructions}\n\nUser request:\n${request}`,
             },
-          },
-          input: `${replyInstructions}\n\nUser request:\n${request}`,
-        },
-        options,
-      );
+            options,
+          );
 
       for await (const response of snapshots) {
         const continuation = seal(
           response.fal.conversation_id,
           input.conversationId,
         );
+        if (response.fal.pending_submission) {
+          yield {
+            ...base,
+            continuation,
+            status: "failed",
+            error: "network",
+          };
+          return;
+        }
+        const pending = response.pending_inputs[0];
+        if (pending) {
+          const token = seal(
+            JSON.stringify([response.id, pending.id]),
+            inputScope(input),
+          );
+          yield {
+            ...base,
+            continuation,
+            status: "waiting",
+            clarification:
+              pending.kind === "clarification"
+                ? {
+                    token,
+                    prompt: pending.prompt,
+                    kind: "clarification",
+                    questions: pending.questions,
+                  }
+                : {
+                    token,
+                    prompt: pending.prompt,
+                    kind: "approval",
+                    choices: pending.accepted_answers,
+                  },
+          };
+          return;
+        }
         if (
-          response.fal.phase === "waiting_for_input" ||
-          response.fal.pending_submission
+          input.submission?.answer.kind === "approval" &&
+          input.submission.answer.decision === "reject"
         ) {
           yield {
             ...base,
-            text: response.pending_inputs[0]?.prompt ?? "",
-            status: "failed",
-            error: "input_required",
+            continuation,
+            status: "completed",
+            text: "Generation cancelled.",
           };
           return;
         }
@@ -132,25 +242,13 @@ export const falProvider: AgentProvider = {
         const status =
           response.status === "in_progress" ? "running" : response.status;
         const media = mediaFrom(response);
-        // The SDK's output_text also includes earlier assistant messages.
-        const lastMessage = response.output.findLast(
-          (item) => item.type === "message" && item.status === "completed",
-        );
-        const caption =
-          lastMessage?.type === "message"
-            ? lastMessage.content
-                .filter((part) => part.type === "output_text")
-                .map((part) => part.text)
-                .join("")
-                .trim()
-            : "";
         yield {
           ...base,
           continuation,
           status,
           text:
             status === "completed"
-              ? caption || (media.length > 0 ? "Your result is ready." : "")
+              ? completionText(response, media)
               : status === "running"
                 ? "This can take a moment."
                 : base.text,

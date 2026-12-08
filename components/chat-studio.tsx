@@ -50,6 +50,9 @@ export default function ChatStudio({
   const textarea = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const empty = turns.length === 0 && !posterPrompt;
+  const waitingForAnswer = turns.some(
+    ({ reply }) => reply.status === "waiting",
+  );
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
@@ -57,8 +60,11 @@ export default function ChatStudio({
 
   function submitPrompt() {
     const request = prompt.trim();
-    if (!request || submitting.current) return;
-    if (mode !== "video" && wantsPoster(request)) {
+    if (!request || submitting.current || waitingForAnswer) return;
+    const posterRequest = live
+      ? /\b(poster|flyer|leaflet)\b/i.test(request)
+      : wantsPoster(request);
+    if (mode !== "video" && posterRequest) {
       setPosterPrompt(request);
       setPrompt("");
       return;
@@ -163,11 +169,23 @@ export default function ChatStudio({
                     input={input}
                     reply={reply}
                     busy={busy}
+                    onAnswer={(answer) => {
+                      if (!reply.clarification) return;
+                      void generate({
+                        ...input,
+                        attemptId: crypto.randomUUID(),
+                        submission: {
+                          token: reply.clarification.token,
+                          answer,
+                        },
+                      });
+                    }}
                     onRetry={() =>
                       generate(
                         reply.error === "generation"
                           ? {
                               ...input,
+                              submission: undefined,
                               attemptId: crypto.randomUUID(),
                             }
                           : input,
@@ -198,7 +216,7 @@ export default function ChatStudio({
             </section>
           </>
         )}
-        {!posterPrompt && (
+        {!posterPrompt && !waitingForAnswer && (
           <form
             className="composer"
             onSubmit={(event) => {

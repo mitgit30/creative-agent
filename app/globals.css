@@ -340,10 +340,19 @@ footer {
 .poster-formats legend {
   margin-bottom: 8px;
 }
+.clarification-intro {
+  margin-bottom: 14px;
+  color: var(--muted);
+}
+.clarification-note {
+  width: 100%;
+}
 .poster-format {
   min-height: 38px;
   padding: 5px 10px;
   font-size: 13px;
+  white-space: normal;
+  text-align: left;
 }
 .poster-format[aria-pressed="true"] {
   border-color: #838ce1;

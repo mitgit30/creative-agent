@@ -1,3 +1,15 @@
+import type { AgentAnswer, AgentQuestion } from "@fal-ai/client";
+import type { PosterBrief } from "../poster";
+
+export type { AgentAnswer };
+export type Clarification = {
+  token: string;
+  prompt: string;
+} & (
+  | { kind: "clarification"; questions: AgentQuestion[] }
+  | { kind: "approval"; choices: ("approve" | "reject")[] }
+);
+
 export type MediaType = "image" | "video";
 export type OutputMode = MediaType | "auto";
 export type ErrorCode =
@@ -16,12 +28,14 @@ export type AgentInput = {
   attemptId?: string;
   continuation?: string;
   poster?: PosterBrief;
+  submission?: { token: string; answer: AgentAnswer };
 };
 export type Snapshot = {
   conversationId: string;
   responseId: string;
   text: string;
-  status: "queued" | "running" | "completed" | "failed";
+  status: "queued" | "running" | "waiting" | "completed" | "failed";
+  clarification?: Clarification;
   media: { type: MediaType; url: string }[];
   error: ErrorCode | null;
   continuation?: string;
@@ -39,4 +53,3 @@ export function initialSnapshot(input: AgentInput): Snapshot {
     error: null,
   };
 }
-import type { PosterBrief } from "../poster";

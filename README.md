@@ -18,6 +18,8 @@ The key stays on the server. Use an **AGENT** preset key. In live mode, leave th
 
 ## Try the conversation
 
+In live mode, start with “Make an image for my bakery.” If fal needs more information, Forma shows its questions as selectable choices and short text fields. Each answer resumes the same request. Forma also shows a confirmation when fal asks to approve generation.
+
 Try “Make a poster for my bakery’s weekend sale.” Choose a format, enter the headline and optional business name, then select **Create poster**. The brief stays local until you confirm. Forma generates the photo and adds the poster text in the browser, where you can edit it and download a PNG without another generation. A photo-only request can go straight to generation.
 
 Select a starting point to fill the composer, edit the prompt, and press Enter. Shift+Enter inserts a line break. The Image and Video controls choose the output format. The mock returns a local sample after three progress updates. Both media types can be downloaded.

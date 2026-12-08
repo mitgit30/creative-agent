@@ -2,22 +2,31 @@ import Image from "next/image";
 import { CircleAlert, Download, LoaderCircle, RotateCcw } from "lucide-react";
 import { Button } from "./ui/button";
 import { PosterResult } from "./poster-result";
+import { ClarificationCard } from "./clarification-card";
 import { errorMessages } from "@/lib/agent/errors";
-import type { AgentInput, Snapshot } from "@/lib/agent/types";
+import type { AgentAnswer, AgentInput, Snapshot } from "@/lib/agent/types";
 
 type Props = {
   input: AgentInput;
   reply: Snapshot;
   busy: boolean;
   onRetry: () => void;
+  onAnswer: (answer: AgentAnswer) => void;
 };
 
-export function AgentReply({ input, reply, busy, onRetry }: Props) {
+export function AgentReply({ input, reply, busy, onRetry, onAnswer }: Props) {
   const posterImage =
     input.poster && reply.media.find((media) => media.type === "image");
   return (
     <div aria-live="polite">
-      {reply.status === "failed" ? (
+      {reply.status === "waiting" && reply.clarification ? (
+        <ClarificationCard
+          key={reply.clarification.token}
+          request={reply.clarification}
+          busy={busy}
+          onAnswer={onAnswer}
+        />
+      ) : reply.status === "failed" ? (
         <div className="feedback">
           <CircleAlert size={19} />
           <div>
@@ -106,10 +115,10 @@ export function AgentReply({ input, reply, busy, onRetry }: Props) {
           <div>
             <strong>
               {reply.status === "queued"
-                ? "Generation queued"
+                ? "Request received"
                 : input.mode === "auto"
                   ? "Working on your request"
-                  : `Creating your ${input.mode}`}
+                  : `Preparing your ${input.mode} request`}
             </strong>
             <p>{reply.text}</p>
           </div>

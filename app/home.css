@@ -1,0 +1,258 @@
+.landing {
+  background: #faf9f6;
+  color: #282724;
+  min-height: 100svh;
+  padding: 0 clamp(16px, 3.3vw, 58px) 48px;
+}
+.landing-bar,
+.landing main {
+  max-width: 1600px;
+  margin: auto;
+}
+.landing-bar,
+.landing-bar nav,
+.home-brand,
+.studies-link,
+.poster-credit,
+.study-heading,
+.study-tab,
+.study-tab small,
+.study-panel {
+  display: flex;
+  align-items: center;
+}
+.landing-bar {
+  height: 78px;
+  justify-content: space-between;
+}
+.home-brand {
+  gap: 8px;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -0.065em;
+}
+.home-brand svg {
+  color: #784944;
+}
+.landing-bar nav {
+  gap: 26px;
+}
+.studies-link {
+  gap: 7px;
+  font-size: 14px;
+}
+.studies-link:hover {
+  text-decoration: underline;
+}
+.open-studio,
+.try-prompt {
+  border-color: #c7c3ba;
+  padding: 9px 15px;
+  border-radius: 24px;
+  background: transparent;
+  font-size: 14px;
+}
+.home-poster {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(420px, 56vh, 680px);
+  overflow: hidden;
+  border-radius: 14px;
+  display: flex;
+  align-items: flex-end;
+  background: #754f4a;
+}
+.poster-art {
+  object-fit: cover;
+  z-index: -2;
+}
+.home-poster::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #25161ec2 0%, #21142154 45%, transparent 72%),
+    linear-gradient(0deg, #22152640, transparent 50%);
+}
+.poster-copy {
+  color: white;
+  margin: clamp(24px, 4vw, 74px);
+  max-width: 630px;
+}
+.poster-copy h1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  font-size: clamp(65px, 7.9vw, 134px);
+  line-height: 0.98;
+  letter-spacing: -0.073em;
+}
+.poster-copy p {
+  font-size: clamp(16px, 1.4vw, 21px);
+  max-width: 355px;
+  line-height: 1.48;
+  margin: 18px 0 23px;
+}
+.hero-cta {
+  color: #2c2725;
+  background: #fffaf0;
+  border-radius: 30px;
+  padding: 13px 21px;
+  gap: 18px;
+}
+.hero-cta:hover {
+  background: white;
+}
+.poster-credit {
+  gap: 7px;
+  position: absolute;
+  right: 22px;
+  bottom: 19px;
+  font-size: 13px;
+  color: white;
+  background: #312526b5;
+  padding: 6px 11px;
+  border-radius: 24px;
+}
+.study-desk {
+  margin: 30px auto 0;
+  max-width: 1200px;
+  scroll-margin-top: 16px;
+}
+.study-heading {
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.study-heading h2 {
+  font:
+    400 clamp(26px, 2.4vw, 39px)/1.1 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+}
+.study-heading > span,
+.study-tab small {
+  font-size: 13px;
+  color: #65625f;
+}
+.study-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.study-tab {
+  padding: 7px;
+  gap: 13px;
+  border-radius: 10px;
+  border: 1px solid #d8d4cc;
+  text-align: left;
+}
+.study-tab[data-state="active"] {
+  border-color: #704943;
+  background: #f3eae5;
+  box-shadow: inset 0 0 0 1px #704943;
+}
+.study-tab:hover {
+  background: #f2efea;
+}
+.study-tab img {
+  width: 76px;
+  height: 55px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.study-tab strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 550;
+}
+.study-tab small {
+  gap: 5px;
+  margin-top: 4px;
+}
+.study-panel {
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 17px 0;
+}
+.study-panel[data-state="inactive"] {
+  display: none;
+}
+.study-panel > svg {
+  color: #76574f;
+}
+.study-panel p {
+  flex: 1;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.study-film {
+  width: min(100%, 560px);
+  margin: 0 auto;
+  flex-basis: 100%;
+  border-radius: 10px;
+}
+@media (max-width: 700px) {
+  .landing-bar {
+    height: 64px;
+  }
+  .studies-link {
+    display: none;
+  }
+  .home-poster {
+    min-height: max(410px, 52svh);
+  }
+  .poster-art {
+    object-position: 61% center;
+  }
+  .poster-copy {
+    margin: 20px 20px 42px;
+  }
+  .poster-copy h1 {
+    font-size: clamp(52px, 11vw, 76px);
+  }
+  .poster-copy p {
+    max-width: 275px;
+  }
+  .poster-credit {
+    bottom: 9px;
+    right: 10px;
+    font-size: 11px;
+  }
+  .study-heading {
+    align-items: baseline;
+  }
+  .study-heading > span {
+    font-size: 11px;
+  }
+  .study-list {
+    gap: 6px;
+  }
+  .study-tab {
+    display: block;
+    padding: 5px;
+  }
+  .study-tab img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2;
+  }
+  .study-tab strong {
+    font-size: 12px;
+    margin: 5px 2px;
+  }
+  .study-tab small {
+    display: none;
+  }
+  .study-panel {
+    align-items: flex-start;
+  }
+  .study-panel > svg {
+    margin-top: 3px;
+  }
+  .study-panel p {
+    min-width: 75%;
+  }
+  .try-prompt {
+    margin-left: 32px;
+  }
+}

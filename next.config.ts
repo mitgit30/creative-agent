@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { providerName } from "./lib/agent/env";
+
+providerName();
 
 const nextConfig: NextConfig = {
   /* config options here */

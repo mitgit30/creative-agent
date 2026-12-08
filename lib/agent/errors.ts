@@ -1,0 +1,18 @@
+import type { ErrorCode } from "./types";
+
+export const posterExportError =
+  "Forma couldn’t prepare the poster for download.";
+
+export const errorMessages: Record<ErrorCode, string> = {
+  bad_prompt:
+    "Describe what you want to create in 1–2,000 characters, then try again.",
+  timeout: "This generation took too long. Try again in a moment.",
+  network:
+    "The connection was interrupted. Check your connection and try again.",
+  generation:
+    "The studio couldn’t finish this generation. Try again or adjust your prompt.",
+  provider_access: "The studio can’t access the generation service right now.",
+  rate_limit: "The generation service is busy. Try again in a moment.",
+  input_required:
+    "The agent paused for more input. Try a new chat with more detail in your request.",
+};

@@ -1,0 +1,22 @@
+import ChatStudio from "@/components/chat-studio";
+import { Suspense } from "react";
+import { examples } from "@/lib/examples";
+import { providerName } from "@/lib/agent/env";
+
+async function StudioWithPrompt({ searchParams }: PageProps<"/studio">) {
+  const { study } = await searchParams;
+  return (
+    <ChatStudio
+      live={providerName() === "fal"}
+      initialStudy={examples.find((item) => item.title === study)}
+    />
+  );
+}
+
+export default function StudioPage(props: PageProps<"/studio">) {
+  return (
+    <Suspense fallback={<p className="p-6">Opening studio…</p>}>
+      <StudioWithPrompt {...props} />
+    </Suspense>
+  );
+}

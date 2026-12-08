@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Creative agent take-home
 
-## Getting Started
+## Run locally
 
-First, run the development server:
+From this directory, run `npm ci` and `npm run dev`. Open http://localhost:3000. The app defaults to the mock provider and works without credentials.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+For live generation, add these settings to `.env.local` and restart Next.js.
+
+```dotenv
+AGENT_PROVIDER=fal
+FAL_KEY=your_fal_agent_preset_key
+FAL_DEFAULT_IMAGE_MODEL=fal-ai/flux/schnell
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`FAL_DEFAULT_IMAGE_MODEL` defaults to FLUX Schnell and accepts the five text-to-image endpoints from the assignment. The fal adapter passes it as the preferred image model on each Agent request.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+The key stays on the server. Use an **AGENT** preset key. In live mode, leave the format set to **Auto** to let fal choose from your request, or select **Image** or **Video** to specify it. Follow-up prompts use the same fal conversation when it is available. Keep the live demo local or behind access controls since generations can incur charges. A refresh clears this browser's chat.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Try the conversation
 
-## Learn More
+Try “Make a poster for my bakery’s weekend sale.” Choose a format, enter the headline and optional business name, then select **Create poster**. The brief stays local until you confirm. Forma generates the photo and adds the poster text in the browser, where you can edit it and download a PNG without another generation. A photo-only request can go straight to generation.
 
-To learn more about Next.js, take a look at the following resources:
+Select a starting point to fill the composer, edit the prompt, and press Enter. Shift+Enter inserts a line break. The Image and Video controls choose the output format. The mock returns a local sample after three progress updates. Both media types can be downloaded.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Include in a prompt | Result |
+| --- | --- |
+| `[fail]` | Generation failure |
+| `[timeout]` | Simulated timeout |
+| `[bad-prompt]` | Prompt validation failure |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+To test a recoverable network error, take the browser offline after loading the page, send a prompt, reconnect, and click Retry. Retry reruns the original prompt in the same message. Special error keywords deliberately fail on every attempt. A refresh or New chat clears the conversation.
 
-## Deploy on Vercel
+## Review the code
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `lib/config.ts` defines the app name.
+- `lib/agent/types.ts` defines the provider contract and full response snapshot.
+- `lib/agent/provider.ts` selects the provider and contains the mock implementation.
+- `lib/agent/fal.ts` adapts fal Agent SDK snapshots and media to the existing chat stream.
+- `next.config.ts` checks provider configuration before the server starts.
+- `app/api/chat/route.ts` validates the request and encodes each snapshot as one SSE event.
+- `lib/agent/client.ts` reads the POST response stream and buffers partial events.
+- `components/chat-studio.tsx` owns the conversation in React state and replaces the matching reply on each event. `components/agent-reply.tsx` renders its current state.
+- `lib/agent/errors.ts` contains all user-facing generation error messages.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Run `npm run lint` and `npm run build` to check the project.

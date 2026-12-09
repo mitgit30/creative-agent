@@ -127,6 +127,28 @@ footer {
 .composer:focus-within {
   border-color: #8893db;
 }
+.edit-attachment {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 4px 6px 4px 4px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  font-size: 13px;
+}
+.edit-attachment img {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 5px;
+}
+.edit-attachment button {
+  padding: 5px;
+}
 textarea {
   width: 100%;
   height: 64px;
@@ -145,8 +167,7 @@ textarea::placeholder {
 .composer-tools,
 .mode-switch,
 .mode-switch button,
-.caption,
-.media-tag {
+.caption {
   display: flex;
   align-items: center;
 }
@@ -177,6 +198,7 @@ textarea::placeholder {
   width: 37px;
   height: 37px;
   border-radius: 11px;
+  margin-left: auto;
 }
 .send:disabled {
   opacity: 1;
@@ -219,19 +241,8 @@ textarea::placeholder {
   height: 100%;
   object-fit: cover;
 }
-.media-tag {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  gap: 5px;
-  background: #fffffff0;
-  color: #34384a;
-  border-radius: 6px;
-  padding: 3px 7px;
-  font-size: 11px;
-  font-weight: 500;
-}
 .caption {
+  gap: 6px;
   padding: 13px 14px;
   font-size: 15px;
   font-weight: 550;
@@ -239,6 +250,7 @@ textarea::placeholder {
 }
 .caption svg {
   color: #73778b;
+  flex-shrink: 0;
 }
 footer {
   justify-content: center;
@@ -314,6 +326,45 @@ footer {
 .feedback button {
   margin-top: 10px;
 }
+.generation-preview {
+  width: min(100%, 480px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.generation-preview-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.generation-preview-status svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--blue);
+}
+.generation-preview-status p {
+  margin: 2px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+.generation-preview-track {
+  height: 5px;
+  margin: 0 16px 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e8eafb;
+}
+.generation-preview-track::before {
+  content: "";
+  display: block;
+  width: 36%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #969ef1, var(--blue));
+  animation: generation-sweep 1.7s ease-in-out infinite alternate;
+}
 .agent-activity {
   width: min(100%, 480px);
   margin-bottom: 10px;
@@ -370,6 +421,28 @@ footer {
   width: 100%;
   cursor: zoom-in;
 }
+.image-result {
+  width: max-content;
+  min-width: min(100%, 280px);
+  max-width: min(100%, 480px);
+  background: #f0f1f6;
+}
+.image-result .image-preview-trigger {
+  width: max-content;
+  max-width: calc(100% - 24px);
+  margin: 12px auto;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.image-result .image-preview-trigger img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+}
+.image-result .result-foot {
+  border-top: 1px solid var(--line);
+  background: white;
+}
 .image-preview-trigger:focus-visible {
   outline-offset: -3px;
 }
@@ -386,9 +459,13 @@ footer {
   color: white;
 }
 .image-preview-dialog {
-  width: min(calc(100% - 24px), 1080px);
-  max-height: calc(100dvh - 24px);
+  inset: 0;
+  width: max-content;
+  min-width: min(calc(100% - 32px), 320px);
+  max-width: min(calc(100% - 32px), 760px);
+  max-height: calc(100dvh - 32px);
   margin: auto;
+  padding: 0;
   border: 1px solid var(--line);
   border-radius: 14px;
   overflow: auto;
@@ -403,6 +480,7 @@ footer {
   align-items: center;
   gap: 8px;
   padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
 }
 .image-preview-toolbar h2 {
   flex: 1;
@@ -415,11 +493,24 @@ footer {
   flex-shrink: 0;
 }
 .result .image-preview-dialog img {
-  max-height: calc(100dvh - 90px);
+  display: block;
+  width: auto;
+  max-width: calc(100% - 24px);
+  max-height: min(560px, 62dvh, calc(100dvh - 120px));
+  margin: 12px auto;
+  border-radius: 8px;
 }
 .result-foot {
   padding: 10px 14px;
   font-size: 14px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
 }
 .poster-starter {
   margin-left: auto;
@@ -531,16 +622,13 @@ footer {
 .poster-loading .small-button {
   margin-top: 8px;
 }
-.spinner {
-  animation: spin 1s linear infinite;
-}
-@keyframes spin {
+@keyframes generation-sweep {
   to {
-    transform: rotate(360deg);
+    transform: translateX(177%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .spinner {
+  .generation-preview-track::before {
     animation: none;
   }
 }

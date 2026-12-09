@@ -6,6 +6,8 @@ export const posterExportError =
   "Forma couldn’t prepare the poster for download.";
 
 export const errorMessages: Record<ErrorCode, string> = {
+  image_reference:
+    "That image couldn’t be opened for editing. Select Edit image on the original result and try again.",
   bad_prompt:
     "Describe what you want to create in 1–2,000 characters, then try again.",
   timeout: "This generation took too long. Try again in a moment.",

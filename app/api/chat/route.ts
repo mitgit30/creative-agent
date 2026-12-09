@@ -49,6 +49,12 @@ export async function POST(request: Request) {
     !body.conversationId ||
     typeof body.responseId !== "string" ||
     !body.responseId ||
+    (body.editSource !== undefined &&
+      (typeof body.editSource !== "string" ||
+        !body.editSource ||
+        body.editSource.length > 1000 ||
+        body.mode !== "image" ||
+        body.poster !== undefined)) ||
     (body.submission !== undefined && !isAnswerSubmission(body.submission)) ||
     (body.poster !== undefined &&
       (body.mode !== "image" || !isPosterBrief(body.poster))) ||

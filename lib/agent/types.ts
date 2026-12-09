@@ -19,6 +19,7 @@ export type ErrorCode =
   | "generation"
   | "provider_access"
   | "rate_limit"
+  | "image_reference"
   | "input_required";
 export type AgentInput = {
   prompt: string;
@@ -28,6 +29,7 @@ export type AgentInput = {
   attemptId?: string;
   continuation?: string;
   poster?: PosterBrief;
+  editSource?: string;
   submission?: { token: string; answer: AgentAnswer };
 };
 export type ActivityStep = {
@@ -41,7 +43,12 @@ export type Snapshot = {
   status: "queued" | "running" | "waiting" | "completed" | "failed";
   clarification?: Clarification;
   activity?: ActivityStep[];
-  media: { type: MediaType; url: string; downloadUrl?: string }[];
+  media: {
+    type: MediaType;
+    url: string;
+    downloadUrl?: string;
+    editToken?: string;
+  }[];
   error: ErrorCode | null;
   continuation?: string;
 };

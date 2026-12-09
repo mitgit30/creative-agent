@@ -13,11 +13,12 @@ import {
   Plus,
   PanelsTopLeft,
   Sparkles,
+  X,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { StudioMark } from "./studio-mark";
 import { APP_NAME } from "@/lib/config";
-import { examples } from "@/lib/examples";
+import { starterExamples } from "@/lib/examples";
 import {
   initialSnapshot,
   type AgentInput,
@@ -30,18 +31,21 @@ import type { PosterBrief as Brief } from "@/lib/poster";
 import { streamReply } from "@/lib/agent/client";
 
 type Turn = { input: AgentInput; reply: Snapshot };
+type EditTarget = { token: string; url: string; continuation?: string };
 
 function newRequestId() {
   // getRandomValues is also available over HTTP when testing on a phone over Wi-Fi.
   const bytes = crypto.getRandomValues(new Uint8Array(16));
-  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
 }
 
 export default function ChatStudio({
   initialStudy,
   live,
 }: {
-  initialStudy?: (typeof examples)[number];
+  initialStudy?: (typeof starterExamples)[number];
   live: boolean;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -52,6 +56,7 @@ export default function ChatStudio({
   );
   const [busy, setBusy] = useState(false);
   const [posterPrompt, setPosterPrompt] = useState<string | null>(null);
+  const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const submitting = useRef(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -75,12 +80,14 @@ export default function ChatStudio({
     if (submitting.current || (!retry && !request)) return;
     const input = retry ?? {
       prompt: request ?? "",
-      mode: poster ? "image" : mode,
+      mode: poster || editTarget ? "image" : mode,
       poster,
+      editSource: editTarget?.token,
       conversationId: turns[0]?.input.conversationId ?? newRequestId(),
       responseId: newRequestId(),
-      continuation: turns.findLast(({ reply }) => reply.continuation)?.reply
-        .continuation,
+      continuation: editTarget
+        ? editTarget.continuation
+        : turns.findLast(({ reply }) => reply.continuation)?.reply.continuation,
     };
     submitting.current = true;
     setBusy(true);
@@ -97,6 +104,7 @@ export default function ChatStudio({
       setTurns((previous) => [...previous, { input, reply: initial }]);
       setPrompt("");
       setPosterPrompt(null);
+      setEditTarget(null);
     }
     try {
       const error = await streamReply(input, update);
@@ -111,6 +119,7 @@ export default function ChatStudio({
     setTurns([]);
     setPrompt("");
     setPosterPrompt(null);
+    setEditTarget(null);
     setMode(defaultMode);
     textarea.current?.focus();
   }
@@ -167,6 +176,16 @@ export default function ChatStudio({
                     input={input}
                     reply={reply}
                     busy={busy}
+                    canEdit={!busy && !waitingForAnswer && !posterPrompt}
+                    onEdit={(media) => {
+                      if (!media.editToken) return;
+                      setEditTarget({
+                        token: media.editToken,
+                        url: media.url,
+                        continuation: reply.continuation,
+                      });
+                      textarea.current?.focus();
+                    }}
                     onAnswer={(answer) => {
                       if (!reply.clarification) return;
                       void generate({
@@ -221,10 +240,34 @@ export default function ChatStudio({
               submitPrompt();
             }}
           >
+            {editTarget && (
+              <div className="edit-attachment">
+                <Image
+                  src={editTarget.url}
+                  width={40}
+                  height={40}
+                  alt=""
+                  unoptimized
+                />
+                <span>Editing selected image</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label="Remove image from edit"
+                  onClick={() => setEditTarget(null)}
+                >
+                  <X size={16} aria-hidden="true" />
+                </Button>
+              </div>
+            )}
             <textarea
               ref={textarea}
               aria-label="Creative prompt"
-              placeholder="Describe what you want to create…"
+              placeholder={
+                editTarget
+                  ? "What would you like to change?"
+                  : "Describe what you want to create…"
+              }
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
               maxLength={2000}
@@ -240,36 +283,38 @@ export default function ChatStudio({
               }}
             />
             <div className="composer-tools">
-              <div
-                className="mode-switch"
-                role="group"
-                aria-label="Output format"
-              >
-                {(live
-                  ? (["auto", "image", "video"] as const)
-                  : (["image", "video"] as const)
-                ).map((item) => (
-                  <button
-                    type="button"
-                    key={item}
-                    aria-pressed={mode === item}
-                    onClick={() => setMode(item)}
-                  >
-                    {item === "auto" ? (
-                      <WandSparkles size={15} />
-                    ) : item === "image" ? (
-                      <ImageIcon size={15} />
-                    ) : (
-                      <Film size={15} />
-                    )}{" "}
-                    {item === "auto"
-                      ? "Auto"
-                      : item === "image"
-                        ? "Image"
-                        : "Video"}
-                  </button>
-                ))}
-              </div>
+              {!editTarget && (
+                <div
+                  className="mode-switch"
+                  role="group"
+                  aria-label="Output format"
+                >
+                  {(live
+                    ? (["auto", "image", "video"] as const)
+                    : (["image", "video"] as const)
+                  ).map((item) => (
+                    <button
+                      type="button"
+                      key={item}
+                      aria-pressed={mode === item}
+                      onClick={() => setMode(item)}
+                    >
+                      {item === "auto" ? (
+                        <WandSparkles size={15} />
+                      ) : item === "image" ? (
+                        <ImageIcon size={15} />
+                      ) : (
+                        <Film size={15} />
+                      )}{" "}
+                      {item === "auto"
+                        ? "Auto"
+                        : item === "image"
+                          ? "Image"
+                          : "Video"}
+                    </button>
+                  ))}
+                </div>
+              )}
               <Button
                 className="send"
                 type="submit"
@@ -285,7 +330,7 @@ export default function ChatStudio({
           <section className="examples">
             <div className="section-title">
               <Sparkles size={17} />
-              <h2>Try a starting point</h2>
+              <h2>Try an idea</h2>
               <Button
                 type="button"
                 variant="outline"
@@ -298,11 +343,11 @@ export default function ChatStudio({
                   setPrompt("");
                 }}
               >
-                <PanelsTopLeft size={15} /> Use editable poster layout
+                <PanelsTopLeft size={15} /> Create an editable poster
               </Button>
             </div>
             <div className="gallery">
-              {examples.map((example) => (
+              {starterExamples.map((example) => (
                 <button
                   className="example"
                   key={example.title}
@@ -320,14 +365,6 @@ export default function ChatStudio({
                       sizes="(max-width: 620px) 34vw, 282px"
                       alt=""
                     />
-                    <span className="media-tag">
-                      {example.mode === "image" ? (
-                        <ImageIcon size={12} />
-                      ) : (
-                        <Film size={12} />
-                      )}{" "}
-                      {example.mode === "image" ? "Image" : "Video"}
-                    </span>
                   </div>
                   <div className="caption">
                     {example.title}

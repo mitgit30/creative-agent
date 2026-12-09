@@ -24,7 +24,9 @@ In live mode, start with “Make an image for my bakery.” If fal needs more in
 
 The **Activity** section shows user-facing steps from fal tool events and operations when the runtime provides them.
 
-Typed poster requests go through the same live agent as photo requests. The agent asks for clarification when a missing detail affects the result. To place and edit exact wording yourself, choose **Use editable poster layout**, enter a business name or poster text, and select **Create poster**. Forma adds that text in the browser, where you can edit it and download a PNG without another generation.
+To revise a generated image in V1, select **Edit image** on its result card and describe the change. The selected image stays attached to the next turn, and the edit appears alongside the original. Live mode uses the fal Agent's image artifact as the edit reference. Reference uploads from a device are a V2 feature.
+
+Typed poster requests go through the same live agent as photo requests. The agent asks for clarification when a missing detail affects the result. To place and edit exact wording yourself, choose **Create an editable poster**, enter a business name or poster text, and select **Create poster**. Forma adds that text in the browser, where you can edit it and download a PNG without another generation.
 
 Select a starting point to fill the composer, edit the prompt, and press Enter. Shift+Enter inserts a line break. The Image and Video controls choose the output format. The mock returns a local sample after three progress updates. Both media types can be downloaded.
 

@@ -4,12 +4,13 @@ import type { ActivityStep } from "./types";
 function activityLabel(name: string) {
   const text = name.toLowerCase().replaceAll(/[_-]/g, " ");
   if (/\b(search|discover|inspect)\b/.test(text))
-    return "Check generation options";
-  if (/\b(video|motion)\b/.test(text)) return "Create the video";
-  if (/\b(edit|editing|retouch)\b/.test(text)) return "Refine the image";
-  if (/\b(image|images|photo)\b/.test(text)) return "Create the image";
-  if (/\b(generate|generation|inference)\b/.test(text)) return "Generate media";
-  return "Work on the request";
+    return "Checking generation options";
+  if (/\b(video|motion)\b/.test(text)) return "Creating your video";
+  if (/\b(edit|editing|retouch)\b/.test(text)) return "Editing your image";
+  if (/\b(image|images|photo)\b/.test(text)) return "Creating your image";
+  if (/\b(generate|generation|inference)\b/.test(text))
+    return "Generating your result";
+  return "Working on your request";
 }
 
 export function activityFrom(response: AgentResponseView): ActivityStep[] {

@@ -4,6 +4,7 @@ import {
   isAgentStopped,
   type AgentClient,
   type AgentMessage,
+  type AgentRequest,
   type AgentResponseView,
 } from "@fal-ai/client";
 import { businessSkillEnabled, defaultImageModel, falKey } from "./env";
@@ -21,11 +22,18 @@ import {
   type Snapshot,
 } from "./types";
 
-function mediaFrom(response: AgentResponseView): Snapshot["media"] {
+function editScope(conversationId: string, falConversationId: string) {
+  return JSON.stringify(["edit-image", conversationId, falConversationId]);
+}
+
+function mediaFrom(
+  response: AgentResponseView,
+  conversationId: string,
+): Snapshot["media"] {
   const artifacts = response.final_artifacts.length
     ? response.final_artifacts
     : response.artifacts;
-  return artifacts.flatMap(({ media_type: type, files }) => {
+  return artifacts.flatMap(({ id, media_type: type, files }) => {
     if (type !== "image" && type !== "video") return [];
     const file = files?.find(
       (file) =>
@@ -33,12 +41,27 @@ function mediaFrom(response: AgentResponseView): Snapshot["media"] {
         file.url.startsWith("https://"),
     );
     return file
-      ? [{ type, url: file.url, downloadUrl: falDownloadUrl(file.url) }]
+      ? [
+          {
+            type,
+            url: file.url,
+            downloadUrl: falDownloadUrl(file.url),
+            editToken:
+              type === "image"
+                ? seal(
+                    id,
+                    editScope(conversationId, response.fal.conversation_id),
+                  )
+                : undefined,
+          },
+        ]
       : [];
   });
 }
 
 const titleLine = /^Result title:[ \t]*(.+)$/gim;
+const draftLine = /^Result draft:[ \t]*(.+)$/gim;
+const sentences = new Intl.Segmenter(undefined, { granularity: "sentence" });
 
 function messageText(message: AgentMessage) {
   return message.content
@@ -55,12 +78,13 @@ function completionText(response: AgentResponseView, media: Snapshot["media"]) {
       item.type === "fal.artifact" &&
       item.files?.some((file) => media.some(({ url }) => url === file.url)),
   );
-  const message = response.output
-    .slice(lastArtifact + 1)
+  const message = (media.length && lastArtifact === -1
+    ? []
+    : response.output.slice(lastArtifact + 1))
     .findLast((item) => item.type === "message" && item.status === "completed");
   const text =
     message?.type === "message"
-      ? messageText(message).replace(titleLine, "").trim()
+      ? messageText(message).replace(titleLine, "").replace(draftLine, "").trim()
       : "";
 
   if (!media.length) return text;
@@ -69,27 +93,43 @@ function completionText(response: AgentResponseView, media: Snapshot["media"]) {
       text,
     );
   const isGenericStatus =
-    /^(?:your (?:image|video|results?) (?:is|are) ready|done)[.!]?$/i.test(
+    /^(?:your (?:image|video|results?) (?:is|are) ready|done|here[’']s a first draft based on your request)[.!]?$/i.test(
       text,
     );
-  if (text && !describesPendingWork && !isGenericStatus) return text;
+  const caption = text && !describesPendingWork && !isGenericStatus ? text : "";
 
-  // Some runs end at the media tool. A title from the same run still gives
-  // the result context without treating progress copy as a final reply.
-  const messages = response.output.filter((item) => item.type === "message");
-  const titles = messages.flatMap((item) => [
-    ...messageText(item).matchAll(titleLine),
-  ]);
-  const title = titles
+  // Some runs end at the media tool. Use the prepared handoff only after
+  // a result has successfully arrived, and keep progress text out of it.
+  const messages = response.output.flatMap((item) =>
+    item.type === "message" && item.status === "completed"
+      ? [messageText(item)]
+      : [],
+  );
+  const draft = messages
+    .flatMap((message) => [...message.matchAll(draftLine)])
+    .at(-1)?.[1]
+    .trim();
+  const title = messages
+    .flatMap((message) => [...message.matchAll(titleLine)])
     .at(-1)?.[1]
     .trim()
     .replace(/[.!]+$/, "");
-  if (title && title.length <= 100) return `Here’s your ${title}.`;
-
-  if (media.length > 1) return "Your results are ready.";
-  return media[0].type === "image"
-    ? "Here’s a first draft based on your request."
-    : "Your video is ready.";
+  const hasImage = media.some(({ type }) => type === "image");
+  const description =
+    caption ||
+    draft ||
+    (title && title.length <= 100 ? `Here’s your ${title}.` : "");
+  const introduction =
+    description ||
+    (hasImage ? "I’ve created the image for you." : "Your video is ready.");
+  const nextStep = hasImage
+    ? "If you’d like to change a detail, choose Edit image and tell me what to adjust."
+    : "You can play it here or download a copy.";
+  const parts = [...sentences.segment(introduction)];
+  if (parts.length >= 2) {
+    return parts.slice(0, 3).map(({ segment }) => segment).join("").trim();
+  }
+  return `${introduction}${/[.!?]$/.test(introduction) ? "" : "."} ${nextStep}`;
 }
 
 // Bind answers to the app's original turn, separately from conversation tokens.
@@ -136,6 +176,14 @@ export const falProvider: AgentProvider = {
       yield { ...base, status: "failed", error: "bad_prompt" };
       return;
     }
+    const sourceId =
+      input.editSource && conversation
+        ? open(input.editSource, editScope(input.conversationId, conversation))
+        : null;
+    if (input.editSource && !sourceId) {
+      yield { ...base, status: "failed", error: "image_reference" };
+      return;
+    }
 
     const deadline = AbortSignal.timeout(480_000);
     const agent = createFalClient({ credentials: falKey() }).agent;
@@ -156,19 +204,36 @@ export const falProvider: AgentProvider = {
       );
       const replyInstructions = [
         instruction,
-        ...(input.mode !== "video" ? [routing.instruction] : []),
+        ...(input.mode !== "video" && !sourceId ? [routing.instruction] : []),
+        "When asked to modify an existing image, use the specified image as an input to fal-ai/nano-banana/edit. If an image artifact is attached, edit that exact image. Preserve everything the user did not ask to change. Return one edited image and leave the original intact.",
         "Work from the user's words, choose sensible creative defaults, and use earlier creations when the user refers to them.",
         "Before generating, identify the user's goal. A request like 'Make an image for my bakery' describes a business but leaves the use and subject open. Ask what the image is for before choosing a scene.",
         "When an answer would materially change the result, use a structured clarification with up to three short questions and a few choices tailored to the request. Reuse business names and exact wording already supplied.",
         "A poster can be a simple brand introduction, a sign, or an announcement. Treat a named shop asking for a beautiful poster as a brand poster unless the user indicates a promotion. Ask about discounts, prices, or offers only if the user requests a promotion and the detail is needed. For a shop-name poster, use the supplied name and ask about where it will be shown only if that changes the layout.",
         "Wait for any clarification answers before generating. Once the goal is clear, use sensible defaults and generate one result.",
-        "Once the brief is clear and before calling a media tool, include a separate line in the assistant message starting with 'Result title:' followed by a short noun phrase describing the promised deliverable. Use the user's language and any supplied names, for example 'Result title: wedding invitation for Mira and Dev'.",
-        "After the media comes back, write a new user-facing reply in one or two short sentences. Lead with what you made for this user. When supported by the result, mention a creative choice that serves their goal. For an edit, say what changed. Avoid generic status copy such as 'Your image is ready.'",
-        "Keep model names and technical settings out of the reply unless the user asks about them. Offer another generation only when requested.",
+        "When the brief is clear and immediately before calling the media tool, include a single line starting with 'Result draft:' followed by two short sentences ready to show if the tool returns successfully. Name the deliverable in the user's language and mention one choice from the brief or a relevant refinement. Avoid claiming that specific visual details or exact lettering are correct before you can verify them.",
+        "After the media comes back, write a fresh user-facing reply in two or three short sentences without a label. Lead with what you made for this request. Describe a choice that serves the user's goal, or for an edit, say what changed. If useful, suggest one concrete refinement tied to the result. Ground the reply in the brief and what the result confirms. Avoid generic status copy, approval updates, and claims about details you cannot verify.",
+        "Keep model names and technical settings out of the reply unless the user asks about them. Never start another generation without a request.",
       ].join(" ");
       const request = poster
         ? `Create one photo for the artwork panel of a ${posterFormats[poster.format].ratio} poster. Focus on the subject that fits the request. Forma adds any poster text separately, so keep the photo free of lettering, logos, and graphic layouts.\nPoster idea: ${input.prompt}\nPoster text for visual context: ${[poster.business, poster.headline].filter(Boolean).join(" / ")}`
         : input.prompt;
+      const instructions = `${replyInstructions}\n\nUser request:\n${request}`;
+      const agentInput: AgentRequest["input"] = sourceId
+        ? [
+            {
+              role: "user",
+              content: [
+                { type: "input_text", text: instructions },
+                {
+                  type: "fal.input_artifact",
+                  artifact_id: sourceId,
+                  revision: 1,
+                },
+              ],
+            },
+          ]
+        : instructions;
       const snapshots = input.submission
         ? resume(agent, input.submission, inputScope(input), options)
         : agent.stream(
@@ -178,11 +243,11 @@ export const falProvider: AgentProvider = {
                 ...(!poster && { on_ambiguity: "ask" }),
                 ...(businessSkillEnabled() && { skills: [businessSkill.name] }),
                 generation_settings_overrides:
-                  input.mode === "video"
+                  input.mode === "video" || sourceId
                     ? { reviewBeforeGenerating: false }
                     : routing.settings,
               },
-              input: `${replyInstructions}\n\nUser request:\n${request}`,
+              input: agentInput,
             },
             options,
           );
@@ -256,7 +321,7 @@ export const falProvider: AgentProvider = {
 
         const status =
           response.status === "in_progress" ? "running" : response.status;
-        const media = mediaFrom(response);
+        const media = mediaFrom(response, input.conversationId);
         yield {
           ...snapshot,
           status,

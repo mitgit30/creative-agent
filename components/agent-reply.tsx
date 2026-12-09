@@ -2,8 +2,9 @@ import {
   Activity,
   Check,
   CircleAlert,
-  LoaderCircle,
+  PencilLine,
   RotateCcw,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { PosterResult } from "./poster-result";
@@ -19,6 +20,8 @@ type Props = {
   busy: boolean;
   onRetry: () => void;
   onAnswer: (answer: AgentAnswer) => void;
+  onEdit: (media: Snapshot["media"][number]) => void;
+  canEdit: boolean;
 };
 
 const activityStatus = {
@@ -51,7 +54,39 @@ function ActivityDetails({ reply }: { reply: Snapshot }) {
   );
 }
 
-export function AgentReply({ input, reply, busy, onRetry, onAnswer }: Props) {
+function GenerationPreview({ input, reply }: Pick<Props, "input" | "reply">) {
+  const activeStep = reply.activity?.findLast(
+    (step) => step.status === "running",
+  );
+  const title =
+    reply.status === "queued"
+      ? "Request received"
+      : activeStep?.label ??
+        (input.editSource ? "Editing your image" : "Working on your request");
+
+  return (
+    <div className="generation-preview">
+      <div className="generation-preview-status">
+        <Sparkles size={19} aria-hidden="true" />
+        <div>
+          <strong>{title}</strong>
+          <p>{reply.text}</p>
+        </div>
+      </div>
+      <div className="generation-preview-track" aria-hidden="true" />
+    </div>
+  );
+}
+
+export function AgentReply({
+  input,
+  reply,
+  busy,
+  onRetry,
+  onAnswer,
+  onEdit,
+  canEdit,
+}: Props) {
   const posterImage =
     input.poster && reply.media.find((media) => media.type === "image");
   return (
@@ -108,7 +143,12 @@ export function AgentReply({ input, reply, busy, onRetry, onAnswer }: Props) {
             <>
               {reply.text && <p>{reply.text}</p>}
               {reply.media.map((media) => (
-                <div key={media.url} className="result">
+                <div
+                  key={media.url}
+                  className={
+                    media.type === "image" ? "result image-result" : "result"
+                  }
+                >
                   {media.type === "video" ? (
                     <video
                       src={media.url}
@@ -122,9 +162,26 @@ export function AgentReply({ input, reply, busy, onRetry, onAnswer }: Props) {
                   )}
                   <div className="result-foot">
                     <span>
-                      {media.type === "image" ? "Image" : "Video"} result
+                      {input.editSource
+                        ? "Edited image"
+                        : media.type === "image"
+                          ? "Image result"
+                          : "Video result"}
                     </span>
-                    <MediaDownload media={media} />
+                    <div className="result-actions">
+                      {media.type === "image" && media.editToken && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="small-button"
+                          disabled={!canEdit}
+                          onClick={() => onEdit(media)}
+                        >
+                          <PencilLine size={15} /> Edit image
+                        </Button>
+                      )}
+                      <MediaDownload media={media} />
+                    </div>
                   </div>
                 </div>
               ))}
@@ -132,19 +189,7 @@ export function AgentReply({ input, reply, busy, onRetry, onAnswer }: Props) {
           )}
         </>
       ) : (
-        <div className="feedback">
-          <LoaderCircle className="spinner" size={19} />
-          <div>
-            <strong>
-              {reply.status === "queued"
-                ? "Request received"
-                : input.mode === "auto"
-                  ? "Working on your request"
-                  : `Preparing your ${input.mode} request`}
-            </strong>
-            <p>{reply.text}</p>
-          </div>
-        </div>
+        <GenerationPreview input={input} reply={reply} />
       )}
     </div>
   );

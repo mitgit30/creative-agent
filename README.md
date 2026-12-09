@@ -4,16 +4,17 @@ Forma is a chat-based studio for creating and editing images in everyday languag
 
 ## Version 1
 
-- Image generation with the fal Agent SDK. When a missing detail affects the result, the agent asks short questions with clickable choices or a text answer.
-- Streaming progress, image previews, downloads, and same-chat editing of a selected result.
-- Editable poster text. Forma adds the wording in the browser so a name, date, or headline can change without another generation.
-- Plain-language failure messages and retry for interrupted generations.
+1. **Guided image generation.** Users describe an image in everyday language or start from an example. When a missing detail would change the result, the fal Agent asks short questions with clickable choices and a text option when available. The answers continue the same request. Model routing defaults to FLUX Schnell for everyday requests and can choose GPT Image 2 for precise lettering or Nano Banana 2 for a detailed composition.
+2. **Preview, download, and edit in the same chat.** Click an image for a larger preview or download it to your device. **Edit image** attaches the exact result you selected to the next message, including an earlier version. Describe the change in plain language and keep both versions in the thread.
+3. **Editable posters and generation feedback.** **Create an editable poster** uses generated artwork with text applied in the browser. Users can change the wording and export a PNG without generating again. The chat shows progress as generation runs, then displays the result or a plain-language error with **Retry** for temporary failures.
+4. **fal Agent SDK Skills and Activity.** The optional local-business skill gives the agent guidance for requests such as shop posters and product visuals. The expandable **Activity** section turns tool events into readable updates, such as **Creating your image** or **Editing your image**, when fal provides them.
 
 ## Version 2
 
-1. **Photo uploads** let users start from their own photos, artwork, or product shots.
-2. **Saved conversations and refresh recovery** let users reopen earlier work and return to a generation after leaving the page.
-3. **Short video generation** lets users turn an idea or an existing image into a clip.
+1. **Photo uploads.** Let users attach their own photo, artwork, or product shot and describe what to keep or change. This lets them work from an existing asset when its real details matter.
+2. **Saved conversations and refresh recovery.** Save chats and their results so users can reopen a project later. Reconnect to an in-progress generation after a refresh so users can recover a result without starting another paid request.
+3. **Short video generation.** Add a flow for creating a clip from a written idea or an existing image. Users could turn a design they already like into motion from the same conversation.
+4. **More fal Agent SDK capabilities.** Build on Skills and Activity as uploads and video come online. Use the SDK to coordinate workflows with multiple steps so users can follow the work and make decisions within the same chat.
 
 ## Design focus
 

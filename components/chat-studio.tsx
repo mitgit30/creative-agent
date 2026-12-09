@@ -152,10 +152,11 @@ export default function ChatStudio({
             <span className="studio-label">Creative studio</span>
           </div>
           <div className="header-actions">
-            <span className="mock">
-              <i />
-              {live ? "Live generation" : "Mock mode"}
-            </span>
+            {!live && (
+              <span className="mock">
+                <i /> Mock mode
+              </span>
+            )}
             <Button
               variant="outline"
               className="new-chat"
@@ -390,7 +391,7 @@ export default function ChatStudio({
           </section>
         )}
       </main>
-      <footer>
+      <footer className="session-notice">
         <MessageSquare size={13} />
         This chat lasts until you refresh.
       </footer>

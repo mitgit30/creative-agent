@@ -23,18 +23,6 @@ export function imageRouting(defaultModel: string, automatic: boolean) {
     groups: {
       "text-to-image": {
         model: automatic ? null : defaultModel,
-        // The override is scoped to GPT Image 2's schema.
-        ...(automatic || defaultModel === textImageModel
-          ? {
-              fields: {
-                quality: {
-                  value: "low",
-                  sourceEndpointId: textImageModel,
-                  label: "Quality",
-                },
-              },
-            }
-          : {}),
       },
     },
     reviewBeforeGenerating: false,
@@ -44,7 +32,7 @@ export function imageRouting(defaultModel: string, automatic: boolean) {
     instruction: [
       ...instructions,
       `When generating an image, use only these endpoints: ${Array.from(new Set([defaultModel, textImageModel, detailedImageModel])).join(", ")}.`,
-      `Always set quality low for ${textImageModel}. Generate one image. Do not try a different endpoint automatically after a failure or run paid tools to compare results.`,
+      `Choose the endpoint before setting its parameters. Supply only parameters accepted by that endpoint. Set quality to low only when using ${textImageModel}. Omit quality entirely for all other endpoints. Generate one image. If a generation tool fails, stop and let the user retry.`,
     ].join(" "),
   };
 }

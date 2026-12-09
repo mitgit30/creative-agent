@@ -64,6 +64,3 @@ The chat lives in memory. Refreshing the page or starting a new chat clears the 
 - Both providers implement the same [`AgentProvider` contract](lib/agent/types.ts). The [fal adapter](lib/agent/fal.ts) resumes clarification in the same conversation, turns tool events into readable activity, and passes the selected image artifact to Nano Banana Edit.
 - [Model routing](lib/agent/image-routing.ts) defaults to FLUX Schnell. The agent can choose GPT Image 2 at low quality for precise text or layout, or Nano Banana 2 at 1K for a more involved composition. Editable poster backgrounds use the default model because Forma places the lettering separately.
 
-## Checks
-
-Run `npm run lint` and `npm run build`. With `AGENT_PROVIDER=mock`, use `[fail]`, `[timeout]`, or `[bad-prompt]` to exercise the error states without using credits.

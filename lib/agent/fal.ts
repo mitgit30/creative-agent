@@ -213,6 +213,7 @@ export const falProvider: AgentProvider = {
         "Wait for any clarification answers before generating. Once the goal is clear, use sensible defaults and generate one result.",
         "When the brief is clear and immediately before calling the media tool, include a single line starting with 'Result draft:' followed by two short sentences ready to show if the tool returns successfully. Name the deliverable in the user's language and mention one choice from the brief or a relevant refinement. Avoid claiming that specific visual details or exact lettering are correct before you can verify them.",
         "After the media comes back, write a fresh user-facing reply in two or three short sentences without a label. Lead with what you made for this request. Describe a choice that serves the user's goal, or for an edit, say what changed. If useful, suggest one concrete refinement tied to the result. Ground the reply in the brief and what the result confirms. Avoid generic status copy, approval updates, and claims about details you cannot verify.",
+        "If a media tool fails, stop and reply exactly 'Generation failed.' Forma will show the recovery message.",
         "Keep model names and technical settings out of the reply unless the user asks about them. Never start another generation without a request.",
       ].join(" ");
       const request = poster
@@ -322,12 +323,41 @@ export const falProvider: AgentProvider = {
         const status =
           response.status === "in_progress" ? "running" : response.status;
         const media = mediaFrom(response, input.conversationId);
+        const text =
+          status === "completed" ? completionText(response, media) : "";
+        if (status === "completed" && !media.length) {
+          // A completed agent turn can still contain a failed generation tool call.
+          const failedOperation = response.output.some(
+            (item) => item.type === "fal.operation" && item.status === "failed",
+          );
+          const failedTool = response.fal.activities?.some((step) => {
+            if (step.kind !== "tool") return false;
+            const { output } = step;
+            return (
+              output &&
+              typeof output === "object" &&
+              (("error" in output && Boolean(output.error)) ||
+                ("isError" in output && output.isError === true))
+            );
+          });
+          if (
+            response.error ||
+            failedOperation ||
+            failedTool ||
+            !text ||
+            /^generation failed[.!]?$/i.test(text) ||
+            /\brequest was rejected before it ran\b/i.test(text)
+          ) {
+            yield { ...snapshot, status: "failed", error: "generation" };
+            return;
+          }
+        }
         yield {
           ...snapshot,
           status,
           text:
             status === "completed"
-              ? completionText(response, media)
+              ? text
               : status === "running"
                 ? "This can take a moment."
                 : base.text,

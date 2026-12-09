@@ -7,7 +7,7 @@ Forma is a chat-based studio for creating and editing images in everyday languag
 1. **Guided image generation.** Users describe an image in everyday language or start from an example. When a missing detail would change the result, the fal Agent asks short questions with clickable choices and a text option when available. The answers continue the same request. Model routing defaults to FLUX Schnell for everyday requests and can choose GPT Image 2 for precise lettering or Nano Banana 2 for a detailed composition.
 2. **Preview, download, and edit in the same chat.** Click an image for a larger preview or download it to your device. **Edit image** attaches the exact result you selected to the next message, including an earlier version. Describe the change in plain language and keep both versions in the thread.
 3. **Editable posters and generation feedback.** **Create an editable poster** uses generated artwork with text applied in the browser. Users can change the wording and export a PNG without generating again. The chat shows progress as generation runs, then displays the result or a plain-language error with **Retry** for temporary failures.
-4. **fal Agent SDK Skills and Activity.** The optional local-business skill gives the agent guidance for requests such as shop posters and product visuals. The expandable **Activity** section turns tool events into readable updates, such as **Creating your image** or **Editing your image**, when fal provides them.
+4. **fal Agent SDK Skills and Activity.** The local-business skill gives the agent guidance for requests such as shop posters and product visuals. The expandable **Activity** section turns tool events into readable updates, such as **Creating your image** or **Editing your image**, when fal provides them.
 
 ## Version 2
 
@@ -41,7 +41,9 @@ FAL_DEFAULT_IMAGE_MODEL=fal-ai/flux/schnell
 | `AGENT_PROVIDER` | Set to `fal` for live generation. Defaults to `mock`, which returns local sample images without credentials. |
 | `FAL_KEY` | Required in live mode. The server uses it to call the fal Agent SDK. |
 | `FAL_DEFAULT_IMAGE_MODEL` | Optional. Defaults to `fal-ai/flux/schnell`. |
-| `FAL_BUSINESS_SKILL_ENABLED` | Optional. Defaults to `false`. To enable the local-business visual guide, run `npm run setup:fal-skill` with your key, then set this to `true`. |
+| `FAL_BUSINESS_SKILL_ENABLED` | Optional. Defaults to `true`. Set to `false` to run live generation without the local-business skill. |
+
+Run `npm run setup:fal-skill` once per fal account before using the enabled skill. The command uses the configured `FAL_KEY` to install it.
 
 ```bash
 npm run dev

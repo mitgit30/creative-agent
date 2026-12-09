@@ -26,7 +26,7 @@ export function falKey() {
 }
 
 export function businessSkillEnabled() {
-  const flag = process.env.FAL_BUSINESS_SKILL_ENABLED ?? "false";
+  const flag = process.env.FAL_BUSINESS_SKILL_ENABLED ?? "true";
   if (flag !== "true" && flag !== "false") {
     throw new Error("Invalid FAL_BUSINESS_SKILL_ENABLED. Use true or false.");
   }

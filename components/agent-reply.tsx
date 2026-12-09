@@ -92,7 +92,10 @@ export function AgentReply({ input, reply, busy, onRetry, onAnswer }: Props) {
           {input.poster && posterImage ? (
             <>
               <p>
-                Your poster is ready. You can edit the text before downloading.
+                {input.poster.business
+                  ? `Here’s the poster for ${input.poster.business}.`
+                  : "Here’s your poster."}{" "}
+                You can edit the text before downloading.
               </p>
               <PosterResult
                 key={posterImage.url}

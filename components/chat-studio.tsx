@@ -31,6 +31,12 @@ import { streamReply } from "@/lib/agent/client";
 
 type Turn = { input: AgentInput; reply: Snapshot };
 
+function newRequestId() {
+  // getRandomValues is also available over HTTP when testing on a phone over Wi-Fi.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
 export default function ChatStudio({
   initialStudy,
   live,
@@ -71,8 +77,8 @@ export default function ChatStudio({
       prompt: request ?? "",
       mode: poster ? "image" : mode,
       poster,
-      conversationId: turns[0]?.input.conversationId ?? crypto.randomUUID(),
-      responseId: crypto.randomUUID(),
+      conversationId: turns[0]?.input.conversationId ?? newRequestId(),
+      responseId: newRequestId(),
       continuation: turns.findLast(({ reply }) => reply.continuation)?.reply
         .continuation,
     };
@@ -165,7 +171,7 @@ export default function ChatStudio({
                       if (!reply.clarification) return;
                       void generate({
                         ...input,
-                        attemptId: crypto.randomUUID(),
+                        attemptId: newRequestId(),
                         submission: {
                           token: reply.clarification.token,
                           answer,
@@ -178,7 +184,7 @@ export default function ChatStudio({
                           ? {
                               ...input,
                               submission: undefined,
-                              attemptId: crypto.randomUUID(),
+                              attemptId: newRequestId(),
                             }
                           : input,
                       )

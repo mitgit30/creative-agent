@@ -3,6 +3,7 @@ import {
   createFalClient,
   isAgentStopped,
   type AgentClient,
+  type AgentMessage,
   type AgentResponseView,
 } from "@fal-ai/client";
 import { businessSkillEnabled, defaultImageModel, falKey } from "./env";
@@ -36,6 +37,15 @@ function mediaFrom(response: AgentResponseView): Snapshot["media"] {
   });
 }
 
+const titleLine = /^Result title:[ \t]*(.+)$/gim;
+
+function messageText(message: AgentMessage) {
+  return message.content
+    .filter((part) => part.type === "output_text")
+    .map((part) => part.text)
+    .join("\n");
+}
+
 function completionText(response: AgentResponseView, media: Snapshot["media"]) {
   // A "completed" assistant message can be part of an earlier planning turn.
   // Only use captions that the response lists after the delivered media.
@@ -49,11 +59,7 @@ function completionText(response: AgentResponseView, media: Snapshot["media"]) {
     .findLast((item) => item.type === "message" && item.status === "completed");
   const text =
     message?.type === "message"
-      ? message.content
-          .filter((part) => part.type === "output_text")
-          .map((part) => part.text)
-          .join("")
-          .trim()
+      ? messageText(message).replace(titleLine, "").trim()
       : "";
 
   if (!media.length) return text;
@@ -61,10 +67,27 @@ function completionText(response: AgentResponseView, media: Snapshot["media"]) {
     /\b(?:waiting for (?:your|you to)|(?:awaiting|pending|needs?) (?:your )?approval|before (?:i|we) (?:create|generate|start)|(?:once|after) you (?:approve|confirm)|i(?:['’]m| am) (?:making|creating|generating)|i(?:['’]ll| will) (?:make|create|generate))\b/i.test(
       text,
     );
-  if (text && !describesPendingWork) return text;
+  const isGenericStatus =
+    /^(?:your (?:image|video|results?) (?:is|are) ready|done)[.!]?$/i.test(
+      text,
+    );
+  if (text && !describesPendingWork && !isGenericStatus) return text;
+
+  // Some runs end at the media tool. A title from the same run still gives
+  // the result context without treating progress copy as a final reply.
+  const messages = response.output.filter((item) => item.type === "message");
+  const titles = messages.flatMap((item) => [
+    ...messageText(item).matchAll(titleLine),
+  ]);
+  const title = titles
+    .at(-1)?.[1]
+    .trim()
+    .replace(/[.!]+$/, "");
+  if (title && title.length <= 100) return `Here’s your ${title}.`;
+
   if (media.length > 1) return "Your results are ready.";
   return media[0].type === "image"
-    ? "Your image is ready."
+    ? "Here’s a first draft based on your request."
     : "Your video is ready.";
 }
 
@@ -132,7 +155,8 @@ export const falProvider: AgentProvider = {
         "When an answer would materially change the result, use a structured clarification with up to three short questions and a few choices tailored to the request. Reuse business names and exact wording already supplied.",
         "A poster can be a simple brand introduction, a sign, or an announcement. Treat a named shop asking for a beautiful poster as a brand poster unless the user indicates a promotion. Ask about discounts, prices, or offers only if the user requests a promotion and the detail is needed. For a shop-name poster, use the supplied name and ask about where it will be shown only if that changes the layout.",
         "Wait for any clarification answers before generating. Once the goal is clear, use sensible defaults and generate one result.",
-        "After the media has been returned, write a new final message with one natural sentence about what you made. Use the user's language and mention a distinctive detail supported by the result. For an edit, describe what changed.",
+        "Once the brief is clear and before calling a media tool, include a separate line in the assistant message starting with 'Result title:' followed by a short noun phrase describing the promised deliverable. Use the user's language and any supplied names, for example 'Result title: wedding invitation for Mira and Dev'.",
+        "After the media comes back, write a new user-facing reply in one or two short sentences. Lead with what you made for this user. When supported by the result, mention a creative choice that serves their goal. For an edit, say what changed. Avoid generic status copy such as 'Your image is ready.'",
         "Keep model names and technical settings out of the reply unless the user asks about them. Offer another generation only when requested.",
       ].join(" ");
       const poster = input.poster;

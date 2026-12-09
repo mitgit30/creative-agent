@@ -16,35 +16,44 @@ import { examples } from "@/lib/examples";
 const imageExamples = examples.filter((item) => item.mode === "image");
 
 export function SampleViewer() {
-  const [selected, setSelected] = useState("Rose passages");
+  const [selected, setSelected] = useState("Liquid chrome");
   const sample = imageExamples.find((item) => item.title === selected)!;
   return (
     <Tabs.Root value={selected} onValueChange={setSelected}>
       <section className="home-poster" aria-label="Creative studio">
-        <Image
-          className="poster-art"
-          src={sample.cover}
-          alt={sample.prompt}
-          fill
-          preload
-          sizes="100vw"
-        />
         <div className="poster-copy">
-          <h1>Turn an idea into an image.</h1>
+          <h1>
+            Turn an idea <span>into an image.</span>
+          </h1>
           <p>
             Describe a photo, poster, or invitation in your own words. Forma
             asks for details when it needs them and creates your image in chat.
           </p>
-          <Button asChild className="hero-cta">
-            <Link href="/studio">
-              Start creating <ArrowRight size={18} />
-            </Link>
-          </Button>
+          <div className="hero-actions">
+            <Button asChild className="hero-cta">
+              <Link href="/studio">
+                Start creating <ArrowRight size={18} />
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="hero-examples">
+              <a href="#studies">See examples</a>
+            </Button>
+          </div>
         </div>
-        <div className="poster-credit">
-          <ImageIcon size={15} />
-          {sample.title}
-        </div>
+        <figure className="poster-frame">
+          <Image
+            className="poster-art"
+            src={sample.cover}
+            alt={sample.prompt}
+            fill
+            loading="eager"
+            sizes="(max-width: 700px) calc(100vw - 32px), (max-width: 1280px) 45vw, 580px"
+          />
+          <figcaption className="poster-credit">
+            <ImageIcon size={15} aria-hidden="true" />
+            {sample.title}
+          </figcaption>
+        </figure>
       </section>
       <section id="studies" className="study-desk">
         <div className="study-heading">

@@ -8,7 +8,9 @@ async function StudioWithPrompt({ searchParams }: PageProps<"/studio">) {
   return (
     <ChatStudio
       live={providerName() === "fal"}
-      initialStudy={examples.find((item) => item.title === study)}
+      initialStudy={examples.find(
+        (item) => item.mode === "image" && item.title === study,
+      )}
     />
   );
 }

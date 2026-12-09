@@ -73,7 +73,7 @@ function GenerationPreview({ input, reply }: Pick<Props, "input" | "reply">) {
           <p>{reply.text}</p>
         </div>
       </div>
-      <div className="generation-preview-track" aria-hidden="true" />
+      <div className="generation-preview-canvas" aria-hidden="true" />
     </div>
   );
 }

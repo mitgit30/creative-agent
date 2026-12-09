@@ -177,17 +177,34 @@ textarea::placeholder {
   justify-content: space-between;
 }
 .mode-switch {
+  position: relative;
   gap: 3px;
   border-radius: 9px;
   background: #f1f2f7;
   padding: 3px;
 }
 .mode-switch button {
-  padding: 6px 11px;
+  padding: 6px clamp(5px, 2vw, 11px);
   border-radius: 7px;
   gap: 6px;
   font-size: 13px;
   color: var(--muted);
+}
+.mode-notice {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 0;
+  bottom: calc(100% + 8px);
+}
+.mode-notice span {
+  display: block;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+  box-shadow: 0 2px 8px #30345516;
+  font-size: 13px;
+  white-space: nowrap;
 }
 .mode-switch button[aria-pressed="true"] {
   color: #424fb7;
@@ -327,17 +344,13 @@ footer {
   margin-top: 10px;
 }
 .generation-preview {
-  width: min(100%, 480px);
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
+  width: min(100%, 384px);
 }
 .generation-preview-status {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: 8px;
+  margin-bottom: 12px;
 }
 .generation-preview-status svg {
   flex-shrink: 0;
@@ -349,21 +362,36 @@ footer {
   font-size: 14px;
   color: var(--muted);
 }
-.generation-preview-track {
-  height: 5px;
-  margin: 0 16px 14px;
+.generation-preview-canvas {
+  position: relative;
+  aspect-ratio: 5 / 3;
+  max-height: 28dvh;
   overflow: hidden;
-  border-radius: 999px;
-  background: #e8eafb;
+  border: 1px solid #cdd3ee;
+  border-radius: 14px;
+  background: #e4e9fc;
 }
-.generation-preview-track::before {
+.generation-preview-canvas::before,
+.generation-preview-canvas::after {
   content: "";
-  display: block;
-  width: 36%;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #969ef1, var(--blue));
-  animation: generation-sweep 1.7s ease-in-out infinite alternate;
+  position: absolute;
+}
+.generation-preview-canvas::before {
+  inset: -35%;
+  background:
+    radial-gradient(ellipse at 38% 43%, #fcfbff 0%, transparent 34%),
+    radial-gradient(ellipse at 56% 59%, #8999eb 4%, transparent 40%),
+    radial-gradient(ellipse at 70% 33%, #b3c9f8 10%, transparent 42%),
+    radial-gradient(ellipse at 29% 68%, #b8a9ed 8%, transparent 36%);
+  animation: generation-drift 3.4s ease-in-out infinite alternate;
+}
+.generation-preview-canvas::after {
+  inset: 0;
+  background: repeating-linear-gradient(
+    125deg,
+    transparent 0 6px,
+    #fff5 6px 7px
+  );
 }
 .agent-activity {
   width: min(100%, 480px);
@@ -622,13 +650,16 @@ footer {
 .poster-loading .small-button {
   margin-top: 8px;
 }
-@keyframes generation-sweep {
+@keyframes generation-drift {
+  from {
+    transform: translate(-14%, 6%) rotate(-8deg);
+  }
   to {
-    transform: translateX(177%);
+    transform: translate(14%, -6%) rotate(8deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .generation-preview-track::before {
+  .generation-preview-canvas::before {
     animation: none;
   }
 }

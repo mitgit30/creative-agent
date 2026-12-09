@@ -57,6 +57,8 @@ export default function ChatStudio({
   const [busy, setBusy] = useState(false);
   const [posterPrompt, setPosterPrompt] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
+  const [showVideoNotice, setShowVideoNotice] = useState(false);
+  const videoNoticeTimer = useRef<number | undefined>(undefined);
   const submitting = useRef(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const end = useRef<HTMLDivElement>(null);
@@ -68,6 +70,17 @@ export default function ChatStudio({
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [turns, posterPrompt]);
+
+  useEffect(() => () => window.clearTimeout(videoNoticeTimer.current), []);
+
+  function notifyVideoUnavailable() {
+    setShowVideoNotice(true);
+    window.clearTimeout(videoNoticeTimer.current);
+    videoNoticeTimer.current = window.setTimeout(
+      () => setShowVideoNotice(false),
+      2500,
+    );
+  }
 
   function submitPrompt() {
     const request = prompt.trim();
@@ -159,7 +172,7 @@ export default function ChatStudio({
         {empty ? (
           <div className="intro">
             <h1>What will you create?</h1>
-            <p>Describe an idea and bring it to life as an image or video.</p>
+            <p>Describe an idea and bring it to life as an image.</p>
           </div>
         ) : (
           <>
@@ -290,8 +303,8 @@ export default function ChatStudio({
                   aria-label="Output format"
                 >
                   {(live
-                    ? (["auto", "image", "video"] as const)
-                    : (["image", "video"] as const)
+                    ? (["auto", "image"] as const)
+                    : (["image"] as const)
                   ).map((item) => (
                     <button
                       type="button"
@@ -301,18 +314,19 @@ export default function ChatStudio({
                     >
                       {item === "auto" ? (
                         <WandSparkles size={15} />
-                      ) : item === "image" ? (
-                        <ImageIcon size={15} />
                       ) : (
-                        <Film size={15} />
+                        <ImageIcon size={15} />
                       )}{" "}
-                      {item === "auto"
-                        ? "Auto"
-                        : item === "image"
-                          ? "Image"
-                          : "Video"}
+                      {item === "auto" ? "Auto" : "Image"}
                     </button>
                   ))}
+                  <button type="button" onClick={notifyVideoUnavailable}>
+                    <Film size={15} aria-hidden="true" />
+                    Video
+                  </button>
+                  <div role="status" className="mode-notice">
+                    {showVideoNotice && <span>Video is unavailable.</span>}
+                  </div>
                 </div>
               )}
               <Button

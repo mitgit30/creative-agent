@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowUpRight, Aperture } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { StudioMark } from "@/components/studio-mark";
 import { SampleViewer } from "@/components/sample-viewer";
 import { Button } from "@/components/ui/button";
@@ -15,9 +15,6 @@ export default function Home() {
           {APP_NAME}
         </Link>
         <nav aria-label="Main navigation">
-          <a href="#studies" className="studies-link">
-            <Aperture size={16} /> See examples
-          </a>
           <Button asChild variant="outline" className="open-studio">
             <Link href="/studio">
               Open studio <ArrowUpRight size={16} />

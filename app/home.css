@@ -6,13 +6,12 @@
 }
 .landing-bar,
 .landing main {
-  max-width: 1600px;
+  max-width: 1200px;
   margin: auto;
 }
 .landing-bar,
 .landing-bar nav,
 .home-brand,
-.studies-link,
 .poster-credit,
 .study-heading,
 .study-tab,
@@ -33,16 +32,6 @@
 .home-brand svg {
   color: #784944;
 }
-.landing-bar nav {
-  gap: 26px;
-}
-.studies-link {
-  gap: 7px;
-  font-size: 14px;
-}
-.studies-link:hover {
-  text-decoration: underline;
-}
 .open-studio,
 .try-prompt {
   border-color: #c7c3ba;
@@ -52,56 +41,67 @@
   font-size: 14px;
 }
 .home-poster {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 3.5vw, 52px);
+  padding-block: clamp(32px, 4vw, 48px) 16px;
+}
+.poster-frame {
   position: relative;
-  isolation: isolate;
-  min-height: clamp(420px, 56vh, 680px);
+  aspect-ratio: 5 / 3;
+  margin: 0;
   overflow: hidden;
-  border-radius: 14px;
-  display: flex;
-  align-items: flex-end;
-  background: #754f4a;
+  border: 1px solid #d8d4cc;
+  border-radius: 20px;
+  background: #f3eae5;
+  box-shadow: 0 14px 30px #31252614;
 }
 .poster-art {
   object-fit: cover;
-  z-index: -2;
-}
-.home-poster::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, #25161ee6 0%, #21142182 45%, transparent 76%),
-    linear-gradient(0deg, #22152640, transparent 50%);
-}
-.poster-copy {
-  color: white;
-  margin: clamp(24px, 4vw, 74px);
-  max-width: 630px;
 }
 .poster-copy h1 {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
-  font-size: clamp(55px, 6.7vw, 110px);
-  line-height: 0.98;
+  font-size: clamp(47px, 5.8vw, 84px);
+  line-height: 1.02;
   letter-spacing: -0.073em;
   text-wrap: balance;
 }
+.poster-copy h1 span {
+  display: block;
+}
 .poster-copy p {
-  font-size: clamp(16px, 1.4vw, 21px);
-  max-width: 355px;
-  line-height: 1.48;
-  margin: 18px 0 23px;
+  font-size: clamp(16px, 1.35vw, 19px);
+  max-width: 40ch;
+  line-height: 1.52;
+  margin: 20px 0 26px;
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.hero-cta,
+.hero-examples {
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 10px 16px;
+  font-size: 14px;
 }
 .hero-cta {
-  color: #2c2725;
-  background: #fffaf0;
-  border-radius: 30px;
-  padding: 13px 21px;
-  gap: 18px;
+  color: #fffaf0;
+  background: #784944;
 }
 .hero-cta:hover {
-  background: white;
+  background: #704943;
+}
+.hero-examples {
+  border-color: #c7c3ba;
+  background: transparent;
+}
+.hero-examples:hover {
+  background: #f2efea;
 }
 .poster-credit {
   gap: 7px;
@@ -180,31 +180,31 @@
   .landing-bar {
     height: 64px;
   }
-  .studies-link {
+  .landing-bar nav {
     display: none;
   }
   .home-poster {
-    min-height: max(410px, 52svh);
-  }
-  .poster-art {
-    object-position: 61% center;
-  }
-  .home-poster::before {
-    background: linear-gradient(
-      0deg,
-      #25161ef2 4%,
-      #25161e9e 58%,
-      #25161e00 100%
-    );
-  }
-  .poster-copy {
-    margin: 20px 20px 42px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 26px;
+    padding-block: 28px 26px;
   }
   .poster-copy h1 {
-    font-size: clamp(52px, 11vw, 76px);
+    font-size: clamp(42px, 9.6vw, 66px);
   }
   .poster-copy p {
-    max-width: 275px;
+    margin: 14px 0 20px;
+  }
+  .hero-actions {
+    gap: 16px;
+  }
+  .hero-examples {
+    border-color: transparent;
+    padding-inline: 4px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .hero-examples:hover {
+    background: transparent;
   }
   .poster-credit {
     bottom: 9px;

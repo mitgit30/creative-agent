@@ -9,6 +9,7 @@ import {
 import { businessSkillEnabled, defaultImageModel, falKey } from "./env";
 import { businessSkill } from "./business-skill.mjs";
 import { activityFrom } from "./activity";
+import { imageRouting } from "./image-routing";
 import { falDownloadUrl } from "./download";
 import { open, seal } from "./tokens";
 import { posterFormats } from "../poster";
@@ -148,8 +149,14 @@ export const falProvider: AgentProvider = {
         input.mode === "auto"
           ? "Choose image or video based on the request and prior context."
           : `Use ${input.mode} as the output format for this request.`;
+      const poster = input.poster;
+      const routing = imageRouting(
+        defaultImageModel(),
+        !poster && input.mode !== "video",
+      );
       const replyInstructions = [
         instruction,
+        ...(input.mode !== "video" ? [routing.instruction] : []),
         "Work from the user's words, choose sensible creative defaults, and use earlier creations when the user refers to them.",
         "Before generating, identify the user's goal. A request like 'Make an image for my bakery' describes a business but leaves the use and subject open. Ask what the image is for before choosing a scene.",
         "When an answer would materially change the result, use a structured clarification with up to three short questions and a few choices tailored to the request. Reuse business names and exact wording already supplied.",
@@ -159,7 +166,6 @@ export const falProvider: AgentProvider = {
         "After the media comes back, write a new user-facing reply in one or two short sentences. Lead with what you made for this user. When supported by the result, mention a creative choice that serves their goal. For an edit, say what changed. Avoid generic status copy such as 'Your image is ready.'",
         "Keep model names and technical settings out of the reply unless the user asks about them. Offer another generation only when requested.",
       ].join(" ");
-      const poster = input.poster;
       const request = poster
         ? `Create one photo for the artwork panel of a ${posterFormats[poster.format].ratio} poster. Focus on the subject that fits the request. Forma adds any poster text separately, so keep the photo free of lettering, logos, and graphic layouts.\nPoster idea: ${input.prompt}\nPoster text for visual context: ${[poster.business, poster.headline].filter(Boolean).join(" / ")}`
         : input.prompt;
@@ -171,10 +177,10 @@ export const falProvider: AgentProvider = {
               fal: {
                 ...(!poster && { on_ambiguity: "ask" }),
                 ...(businessSkillEnabled() && { skills: [businessSkill.name] }),
-                generation_settings_overrides: {
-                  preferredModels: { "text-to-image": defaultImageModel() },
-                  reviewBeforeGenerating: false,
-                },
+                generation_settings_overrides:
+                  input.mode === "video"
+                    ? { reviewBeforeGenerating: false }
+                    : routing.settings,
               },
               input: `${replyInstructions}\n\nUser request:\n${request}`,
             },

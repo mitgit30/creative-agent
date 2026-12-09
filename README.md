@@ -12,7 +12,7 @@ FAL_KEY=your_fal_agent_preset_key
 FAL_DEFAULT_IMAGE_MODEL=fal-ai/flux/schnell
 ```
 
-`FAL_DEFAULT_IMAGE_MODEL` defaults to FLUX Schnell and accepts the five text-to-image endpoints from the assignment. The fal adapter passes it as the preferred image model on each Agent request.
+`FAL_DEFAULT_IMAGE_MODEL` defaults to FLUX Schnell and accepts the five text-to-image endpoints from the assignment. Forma tells the agent to use this model for ordinary images and to choose after any clarification whether exact lettering warrants GPT Image 2 at low quality or detailed product composition warrants Nano Banana 2 at 1K. The SDK settings clear inherited model preferences for routed requests, specify low quality for GPT Image 2, and pin the configured model for editable poster backgrounds.
 
 To use Forma’s local-business visual guide, run `npm run setup:fal-skill` once with your AGENT key, then set `FAL_BUSINESS_SKILL_ENABLED=true` in `.env.local` and restart Next.js. The setup command installs the checked-in skill in your fal account. It does not generate an image or overwrite an existing skill. Chat requests activate it by name.
 

@@ -16,7 +16,6 @@
 .poster-credit,
 .study-heading,
 .study-tab,
-.study-tab small,
 .study-panel {
   display: flex;
   align-items: center;
@@ -72,7 +71,7 @@
   inset: 0;
   z-index: -1;
   background:
-    linear-gradient(90deg, #25161ec2 0%, #21142154 45%, transparent 72%),
+    linear-gradient(90deg, #25161ee6 0%, #21142182 45%, transparent 76%),
     linear-gradient(0deg, #22152640, transparent 50%);
 }
 .poster-copy {
@@ -83,9 +82,10 @@
 .poster-copy h1 {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
-  font-size: clamp(65px, 7.9vw, 134px);
+  font-size: clamp(55px, 6.7vw, 110px);
   line-height: 0.98;
   letter-spacing: -0.073em;
+  text-wrap: balance;
 }
 .poster-copy p {
   font-size: clamp(16px, 1.4vw, 21px);
@@ -129,14 +129,9 @@
     serif;
   letter-spacing: -0.045em;
 }
-.study-heading > span,
-.study-tab small {
-  font-size: 13px;
-  color: #65625f;
-}
 .study-list {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .study-tab {
@@ -165,10 +160,6 @@
   font-size: 15px;
   font-weight: 550;
 }
-.study-tab small {
-  gap: 5px;
-  margin-top: 4px;
-}
 .study-panel {
   flex-wrap: wrap;
   gap: 12px;
@@ -185,12 +176,6 @@
   line-height: 1.5;
   font-size: 14px;
 }
-.study-film {
-  width: min(100%, 560px);
-  margin: 0 auto;
-  flex-basis: 100%;
-  border-radius: 10px;
-}
 @media (max-width: 700px) {
   .landing-bar {
     height: 64px;
@@ -203,6 +188,14 @@
   }
   .poster-art {
     object-position: 61% center;
+  }
+  .home-poster::before {
+    background: linear-gradient(
+      0deg,
+      #25161ef2 4%,
+      #25161e9e 58%,
+      #25161e00 100%
+    );
   }
   .poster-copy {
     margin: 20px 20px 42px;
@@ -221,9 +214,6 @@
   .study-heading {
     align-items: baseline;
   }
-  .study-heading > span {
-    font-size: 11px;
-  }
   .study-list {
     gap: 6px;
   }
@@ -239,9 +229,6 @@
   .study-tab strong {
     font-size: 12px;
     margin: 5px 2px;
-  }
-  .study-tab small {
-    display: none;
   }
   .study-panel {
     align-items: flex-start;

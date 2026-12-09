@@ -16,7 +16,7 @@ export default function Home() {
         </Link>
         <nav aria-label="Main navigation">
           <a href="#studies" className="studies-link">
-            <Aperture size={16} /> Studio studies
+            <Aperture size={16} /> See examples
           </a>
           <Button asChild variant="outline" className="open-studio">
             <Link href="/studio">

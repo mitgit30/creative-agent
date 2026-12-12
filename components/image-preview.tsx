@@ -30,6 +30,12 @@ export function ImagePreview({
           width={840}
           height={500}
           unoptimized
+          onLoad={(event) => {
+            // The final image can be taller than the generation preview.
+            event.currentTarget.closest(".image-result")?.scrollIntoView({
+              block: "nearest",
+            });
+          }}
         />
         <span className="image-preview-icon" aria-hidden="true">
           <Maximize2 size={16} />

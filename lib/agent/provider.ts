@@ -1,16 +1,12 @@
 import { initialSnapshot, type AgentProvider } from "./types";
 import { providerName } from "./env";
 import { falProvider } from "./fal";
-import { starterExamples } from "../examples";
+import { examples } from "../examples";
 
 const wait = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-const sampleImages = [
-  "/studies/chrome-knot.jpg",
-  "/studies/rose-arcade.jpg",
-  ...starterExamples.map((example) => example.cover),
-];
+const sampleImages = examples.map((example) => example.cover);
 
 const mockProvider: AgentProvider = {
   async *stream(input) {
@@ -37,7 +33,7 @@ const mockProvider: AgentProvider = {
       return;
     }
     const type = input.mode === "video" ? "video" : "image";
-    const sample = starterExamples.find(
+    const sample = examples.find(
       (example) => example.prompt.toLowerCase() === prompt,
     );
     const sourceImage = sampleImages.find(

@@ -15,6 +15,9 @@ export default function Home() {
           {APP_NAME}
         </Link>
         <nav aria-label="Main navigation">
+          <a className="examples-link" href="#studies">
+            Examples
+          </a>
           <Button asChild variant="outline" className="open-studio">
             <Link href="/studio">
               Open studio <ArrowUpRight size={16} />

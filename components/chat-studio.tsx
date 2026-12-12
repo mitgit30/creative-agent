@@ -5,20 +5,18 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
-  ArrowUpRight,
   WandSparkles,
   Film,
   Image as ImageIcon,
-  MessageSquare,
   Plus,
   PanelsTopLeft,
-  Sparkles,
   X,
 } from "lucide-react";
 import { Button } from "./ui/button";
 import { StudioMark } from "./studio-mark";
 import { APP_NAME } from "@/lib/config";
-import { starterExamples } from "@/lib/examples";
+import type { Example } from "@/lib/examples";
+import { ExampleGallery } from "./example-gallery";
 import {
   initialSnapshot,
   type AgentInput,
@@ -45,7 +43,7 @@ export default function ChatStudio({
   initialStudy,
   live,
 }: {
-  initialStudy?: (typeof starterExamples)[number];
+  initialStudy?: Example;
   live: boolean;
 }) {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -172,8 +170,7 @@ export default function ChatStudio({
       <main className={empty ? "workspace welcome" : "workspace chatting"}>
         {empty ? (
           <div className="intro">
-            <h1>What will you create?</h1>
-            <p>Describe an idea and bring it to life as an image.</p>
+            <h1>What would you like to create?</h1>
           </div>
         ) : (
           <>
@@ -280,7 +277,7 @@ export default function ChatStudio({
               placeholder={
                 editTarget
                   ? "What would you like to change?"
-                  : "Describe what you want to create…"
+                  : "Describe your image…"
               }
               value={prompt}
               onChange={(e) => setPrompt(e.target.value)}
@@ -330,6 +327,22 @@ export default function ChatStudio({
                   </div>
                 </div>
               )}
+              {empty && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="small-button poster-starter"
+                  onClick={() => {
+                    if (submitting.current) return;
+                    setPosterPrompt(
+                      prompt.trim() || "Create artwork for my shop poster.",
+                    );
+                    setPrompt("");
+                  }}
+                >
+                  <PanelsTopLeft size={15} /> Create an editable poster
+                </Button>
+              )}
               <Button
                 className="send"
                 type="submit"
@@ -342,59 +355,15 @@ export default function ChatStudio({
           </form>
         )}
         {empty && (
-          <section className="examples">
-            <div className="section-title">
-              <Sparkles size={17} />
-              <h2>Try an idea</h2>
-              <Button
-                type="button"
-                variant="outline"
-                className="small-button poster-starter"
-                onClick={() => {
-                  if (submitting.current) return;
-                  setPosterPrompt(
-                    prompt.trim() || "Create artwork for my shop poster.",
-                  );
-                  setPrompt("");
-                }}
-              >
-                <PanelsTopLeft size={15} /> Create an editable poster
-              </Button>
-            </div>
-            <div className="gallery">
-              {starterExamples.map((example) => (
-                <button
-                  className="example"
-                  key={example.title}
-                  onClick={() => {
-                    setPrompt(example.prompt);
-                    setMode(example.mode);
-                    textarea.current?.focus();
-                  }}
-                >
-                  <div className="preview">
-                    <Image
-                      src={example.cover}
-                      width={840}
-                      height={500}
-                      sizes="(max-width: 620px) 34vw, 282px"
-                      alt=""
-                    />
-                  </div>
-                  <div className="caption">
-                    {example.title}
-                    <ArrowUpRight size={17} />
-                  </div>
-                </button>
-              ))}
-            </div>
-          </section>
+          <ExampleGallery
+            onPick={(item) => {
+              setPrompt(item.prompt);
+              setMode(item.mode);
+              textarea.current?.focus();
+            }}
+          />
         )}
       </main>
-      <footer className="session-notice">
-        <MessageSquare size={13} />
-        This chat lasts until you refresh.
-      </footer>
     </div>
   );
 }

@@ -5,12 +5,14 @@ import { providerName } from "@/lib/agent/env";
 
 async function StudioWithPrompt({ searchParams }: PageProps<"/studio">) {
   const { study } = await searchParams;
+  const initialStudy = examples.find(
+    (item) => item.mode === "image" && item.title === study,
+  );
   return (
     <ChatStudio
+      key={initialStudy?.title ?? "blank"}
       live={providerName() === "fal"}
-      initialStudy={examples.find(
-        (item) => item.mode === "image" && item.title === study,
-      )}
+      initialStudy={initialStudy}
     />
   );
 }
